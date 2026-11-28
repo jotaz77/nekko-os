@@ -20,7 +20,25 @@ video.addEventListener("loadedmetadata", () => {
     video.hidden = false;
     placeholder.hidden = true;
 }, { once: true });
-video.src = "/assets/img/nekko-os-demo.mp4";
+const demoUrl = "/assets/img/nekko-os-demo.mp4";
+const desktop = window.matchMedia("(min-width: 761px)");
+
+if (desktop.matches && "IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) {
+            if (!video.hasAttribute("src")) {
+                video.src = demoUrl;
+            } else {
+                video.play().catch(() => {});
+            }
+        } else {
+            video.pause();
+        }
+    });
+    observer.observe(video.parentElement);
+} else {
+    video.src = demoUrl;
+}
 
 const photo = document.querySelector("#gallery-photo");
 const caption = document.querySelector("#gallery-caption");
