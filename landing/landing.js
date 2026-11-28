@@ -56,3 +56,13 @@ Promise.all(additionalPhotos.map(item => new Promise(resolve => {
     showPhoto(0);
     document.querySelector("#gallery-controls").hidden = false;
 });
+
+const planDialog = document.querySelector("#plan-dialog");
+if (planDialog && typeof planDialog.showModal === "function") {
+    document.querySelectorAll(".plan-link").forEach(link => {
+        link.addEventListener("click", event => {
+            event.preventDefault();
+            planDialog.showModal();
+        });
+    });
+}
