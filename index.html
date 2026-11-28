@@ -1,54 +1,117 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-
 <head>
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>NEKKO OS</title>
-
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-    <script src="assets/js/config.js"></script>
-    <script src="assets/js/supabase.js"></script>
-
-</head>
-
-<body>
-
-<script>
-
-(async () => {
-
-    try {
-
-        const {
-            data: { session }
-        } = await supabase.auth.getSession();
-
-        if (session) {
-
-            window.location.replace("pages/dashboard/index.html");
-
-        } else {
-
-            window.location.replace("pages/login/login.html");
-
-        }
-
-    } catch (error) {
-
-        console.error(error);
-
-        window.location.replace("pages/login/login.html");
-
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Organize ordens de serviço, estoque, vendas e filiais com o NEKKO OS.">
+  <title>NEKKO OS | Gestão para assistências técnicas</title>
+  <link rel="icon" href="/assets/img/nekko-os-icon.png">
+  <link rel="stylesheet" href="/landing/landing.css">
+  <script src="/landing/landing.js" defer></script>
+  <script>
+    const query = new URLSearchParams(location.search);
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    if (query.has("subscription_return")) {
+        location.replace("/pages/settings/index.html" + location.search + location.hash);
+    } else if (query.has("code") || query.has("error") || fragment.has("access_token") || fragment.has("error")) {
+        location.replace("/pages/login/login.html" + location.search + location.hash);
     }
+  </script>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+  <header class="shell nav">
+    <a class="brand" href="#inicio"><img src="/assets/img/nekkoOS.png" alt="" width="46" height="36">NEKKO OS</a>
+    <nav aria-label="Navegação principal">
+      <a href="#demonstracao">Demonstração</a>
+      <a href="#sobre">Sobre</a>
+      <a href="#planos">Planos</a>
+      <a class="login" href="/pages/login/login.html">Entrar</a>
+    </nav>
+  </header>
+  <main id="inicio">
+    <section class="shell hero" aria-labelledby="hero-title">
+      <div class="intro">
+        <p class="eyebrow">Gestão para assistências técnicas</p>
+        <h1 id="hero-title">Uma empresa.<br>Várias lojas.<br><em>Um só sistema.</em></h1>
+        <p>Da entrada do equipamento à entrega. Acompanhe ordens de serviço, estoque e vendas de todas as suas unidades em um só lugar.</p>
+        <div class="actions">
+          <a class="button" href="/pages/login/register.html">Criar conta</a>
+          <a class="secondary" href="#planos">Comparar planos ↓</a>
+        </div>
+      </div>
+      <figure class="preview">
+        <img src="/assets/img/nekko-os-notebook.png" alt="Painel de gestão do NEKKO OS no modo CEO" width="1920" height="1080">
+        <figcaption>Painel da empresa · Modo CEO</figcaption>
+      </figure>
+    </section>
 
-})();
+    <section class="shell showcase" id="demonstracao" aria-labelledby="showcase-title">
+      <h2 id="showcase-title">Veja o NEKKO OS em ação</h2>
+      <div class="showcase-grid">
+        <figure class="media-demo">
+          <div class="media-frame demo-frame">
+            <video id="demo-video" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback preload="metadata" aria-label="Vídeo de demonstração do NEKKO OS" hidden></video>
+            <p class="media-empty" id="video-placeholder">Vídeo de demonstração em breve</p>
+          </div>
+          <figcaption>Vídeo de demonstração</figcaption>
+        </figure>
+        <figure class="media-demo">
+          <div class="media-frame">
+            <img id="gallery-photo" src="/assets/img/nekko-os-notebook.png" alt="Painel da empresa no Modo CEO" width="1920" height="1080" loading="lazy">
+          </div>
+          <figcaption id="gallery-caption" aria-live="polite">Painel da empresa · Modo CEO</figcaption>
+          <div class="gallery-controls" id="gallery-controls" hidden>
+            <button id="gallery-prev" type="button" aria-label="Captura anterior">←</button>
+            <span id="gallery-count"></span>
+            <button id="gallery-next" type="button" aria-label="Próxima captura">→</button>
+          </div>
+        </figure>
+      </div>
+    </section>
 
-</script>
+    <section class="shell about" id="sobre" aria-labelledby="about-title">
+      <div class="about-heading">
+        <h2 id="about-title">Do balcão à entrega, tudo conectado.</h2>
+        <p>O NEKKO OS reúne atendimento, estoque e vendas para você acompanhar cada serviço e enxergar o resultado de cada loja.</p>
+      </div>
+      <div class="about-journey">
+        <article>
+          <h3>Receba o equipamento</h3>
+          <p>Cadastre o cliente e o aparelho, registre o defeito relatado e abra a ordem de serviço.</p>
+        </article>
+        <article>
+          <h3>Acompanhe o reparo</h3>
+          <p>Veja o que está em andamento, o que já está pronto e quais peças você tem em estoque.</p>
+        </article>
+        <article>
+          <h3>Entregue e veja o resultado</h3>
+          <p>Registre a entrega ou a venda, emita comprovantes e acompanhe os indicadores de cada unidade no Modo CEO.</p>
+        </article>
+      </div>
+      <a class="secondary about-link" href="#planos">Compare os planos <span aria-hidden="true">↓</span></a>
+    </section>
 
+    <section class="shell pricing" id="planos" aria-labelledby="pricing-title">
+      <h2 id="pricing-title">Escolha o plano da sua assistência</h2>
+      <div class="plans">
+        <article><img class="plan-logo" src="/assets/img/nekkoOS.png" alt="" width="64" height="50" loading="lazy"><h3>NEKKO ONE</h3><p class="price">R$ 39,90 <small>/ mês</small></p><ul><li>10 ordens de serviço por semana</li><li>1 loja</li></ul><a class="plan-link" href="/pages/login/register.html">Escolher plano</a></article>
+        <article><img class="plan-logo" src="/assets/img/nekkoOS.png" alt="" width="64" height="50" loading="lazy"><h3>NEKKO BUSINESS</h3><p class="price">R$ 54,90 <small>/ mês</small></p><ul><li>15 ordens de serviço por semana</li><li>Até 2 lojas</li></ul><a class="plan-link" href="/pages/login/register.html">Escolher plano</a></article>
+        <article class="enterprise"><img class="plan-logo" src="/assets/img/nekkoOS.png" alt="" width="64" height="50" loading="lazy"><h3>NEKKO Enterprise</h3><p class="price">R$ 100,00 <small>/ mês</small></p><ul><li>Ordens de serviço ilimitadas</li><li>Até 4 filiais</li><li>Emissão de nota fiscal</li></ul><a class="plan-link" href="/pages/login/register.html">Escolher plano</a></article>
+      </div>
+    </section>
+  </main>
+  <footer class="shell footer"><span>NEKKO OS</span><a href="/pages/login/login.html">Entrar no sistema</a></footer>
+  <dialog class="plan-dialog" id="plan-dialog" aria-labelledby="plan-dialog-title">
+    <form method="dialog" class="dialog-close">
+      <button type="submit" aria-label="Fechar">×</button>
+    </form>
+    <h2 id="plan-dialog-title">Crie sua conta NEKKO</h2>
+    <p>Para contratar, crie sua conta e confirme o e-mail. Já tem uma conta? Entre para acessar o NEKKO OS.</p>
+    <div class="actions">
+      <a class="button" href="/pages/login/register.html">Criar conta</a>
+      <a class="login" href="/pages/login/login.html">Já tenho conta</a>
+    </div>
+  </dialog>
 </body>
-
 </html>
