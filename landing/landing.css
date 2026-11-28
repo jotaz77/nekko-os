@@ -151,3 +151,20 @@ body{position:relative;isolation:isolate}
 .plan-dialog p{color:var(--muted);line-height:1.55}
 .dialog-close{float:right}
 .dialog-close button{width:2.5rem;height:2.5rem;border:1px solid var(--line);border-radius:.5rem;background:transparent;color:inherit;font-size:1.3rem;cursor:pointer}
+
+@media (min-width:761px) {
+    .ambient span {
+        background:radial-gradient(ellipse at 50% 17%,transparent 44%,#276e454d 65%,#5ac68280 74%,transparent 86%);
+        box-shadow:none;
+        filter:none;
+    }
+    .ambient span:nth-child(n+3) {
+        animation:none;
+    }
+}
+
+@media (min-width:761px) and (prefers-reduced-motion:no-preference) {
+    .ambient span:nth-child(-n+2) {
+        will-change:transform;
+    }
+}
