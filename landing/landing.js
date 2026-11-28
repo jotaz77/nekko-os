@@ -1,15 +1,3 @@
-const heroPreview = document.querySelector("#ceo-preview");
-
-function syncPreviewRatio() {
-    const { naturalWidth, naturalHeight } = heroPreview;
-    if (naturalWidth && naturalHeight) {
-        document.documentElement.style.setProperty("--preview-ratio", `${naturalWidth} / ${naturalHeight}`);
-    }
-}
-
-heroPreview.addEventListener("load", syncPreviewRatio);
-if (heroPreview.complete) syncPreviewRatio();
-
 const video = document.querySelector("#demo-video");
 const placeholder = document.querySelector("#video-placeholder");
 
@@ -40,39 +28,43 @@ if (desktop.matches && "IntersectionObserver" in window) {
     video.src = demoUrl;
 }
 
-const photo = document.querySelector("#gallery-photo");
-const caption = document.querySelector("#gallery-caption");
-const counter = document.querySelector("#gallery-count");
-const photos = [{ src: photo.getAttribute("src"), caption: caption.textContent, alt: photo.alt }];
-let currentPhoto = 0;
+const tabs = [...document.querySelectorAll(".tool-tabs [role='tab']")];
+const panels = tabs.map(tab => document.getElementById(tab.getAttribute("aria-controls")));
 
-function showPhoto(step) {
-    currentPhoto = (currentPhoto + step + photos.length) % photos.length;
-    const next = photos[currentPhoto];
-    photo.src = next.src;
-    photo.alt = next.alt;
-    caption.textContent = next.caption;
-    counter.textContent = `${currentPhoto + 1} / ${photos.length}`;
+function activateTab(index, moveFocus = false) {
+    tabs.forEach((tab, position) => {
+        const selected = position === index;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        panels[position].hidden = !selected;
+    });
+
+    const image = panels[index].querySelector("img");
+    if (image.dataset.src && !image.hasAttribute("src")) image.src = image.dataset.src;
+    if (moveFocus) tabs[index].focus();
 }
 
-const additionalPhotos = [
-    { src: "/assets/img/nekko-os-ordens.webp", caption: "Ordens de serviço", alt: "Tela de ordens de serviço do NEKKO OS" },
-    { src: "/assets/img/nekko-os-estoque.webp", caption: "Estoque", alt: "Tela de estoque do NEKKO OS" },
-    { src: "/assets/img/nekko-os-vendas.webp", caption: "Vendas", alt: "Tela de vendas do NEKKO OS" },
-];
+tabs.forEach((tab, index) => {
+    const image = panels[index].querySelector("img");
+    const showPlaceholder = () => {
+        image.hidden = true;
+        panels[index].querySelector(".media-empty").hidden = false;
+    };
+    image.addEventListener("error", showPlaceholder);
+    if (image.hasAttribute("src") && image.complete && !image.naturalWidth) showPlaceholder();
 
-Promise.all(additionalPhotos.map(item => new Promise(resolve => {
-    const image = new Image();
-    image.onload = () => resolve(item);
-    image.onerror = () => resolve(null);
-    image.src = item.src;
-}))).then(results => {
-    photos.push(...results.filter(Boolean));
-    if (photos.length <= 1) return;
-    document.querySelector("#gallery-prev").addEventListener("click", () => showPhoto(-1));
-    document.querySelector("#gallery-next").addEventListener("click", () => showPhoto(1));
-    showPhoto(0);
-    document.querySelector("#gallery-controls").hidden = false;
+    tab.addEventListener("click", () => activateTab(index));
+    tab.addEventListener("keydown", event => {
+        const steps = {
+            ArrowRight: (index + 1) % tabs.length,
+            ArrowLeft: (index + tabs.length - 1) % tabs.length,
+            Home: 0,
+            End: tabs.length - 1,
+        };
+        if (!Object.hasOwn(steps, event.key)) return;
+        event.preventDefault();
+        activateTab(steps[event.key], true);
+    });
 });
 
 const planDialog = document.querySelector("#plan-dialog");
