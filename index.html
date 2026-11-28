@@ -51,25 +51,40 @@
 
     <section class="shell showcase" id="demonstracao" aria-labelledby="showcase-title">
       <h2 id="showcase-title">Veja o NEKKO OS em ação</h2>
-      <div class="showcase-grid">
-        <figure class="media-demo">
-        <div class="media-frame">
-            <img id="ceo-preview" loading="lazy" src="/assets/img/nekko-os-notebook.png" alt="Painel de gestão do NEKKO OS no modo CEO" width="1920" height="1080">
-          </div>
-        <figcaption>Painel da empresa · Modo CEO</figcaption>
-      </figure>
-        <figure class="media-demo">
-          <div class="media-frame">
-            <img id="gallery-photo" src="/assets/img/nekko-os-notebook.png" alt="Painel da empresa no Modo CEO" width="1920" height="1080" loading="lazy">
-          </div>
-          <figcaption id="gallery-caption" aria-live="polite">Painel da empresa · Modo CEO</figcaption>
-          <div class="gallery-controls" id="gallery-controls" hidden>
-            <button id="gallery-prev" type="button" aria-label="Captura anterior">←</button>
-            <span id="gallery-count"></span>
-            <button id="gallery-next" type="button" aria-label="Próxima captura">→</button>
-          </div>
-        </figure>
+      <div class="tool-tabs" role="tablist" aria-label="Ferramentas do NEKKO OS">
+        <button type="button" role="tab" id="tab-ordens" aria-controls="panel-ordens" aria-selected="true" tabindex="0">Ordens de serviço</button>
+        <button type="button" role="tab" id="tab-estoque" aria-controls="panel-estoque" aria-selected="false" tabindex="-1">Estoque</button>
+        <button type="button" role="tab" id="tab-vendas" aria-controls="panel-vendas" aria-selected="false" tabindex="-1">Vendas</button>
+        <button type="button" role="tab" id="tab-ceo" aria-controls="panel-ceo" aria-selected="false" tabindex="-1">Modo CEO</button>
       </div>
+      <figure class="tool-panel" role="tabpanel" id="panel-ordens" aria-labelledby="tab-ordens" tabindex="0">
+        <div class="media-frame">
+          <img src="/assets/img/nekko-os-ordens.webp" alt="Tela de Ordens de serviço do NEKKO OS" loading="lazy" decoding="async">
+          <p class="media-empty" hidden>Captura em breve</p>
+        </div>
+        <figcaption>Veja quais equipamentos estão em reparo, prontos ou aguardando entrega.</figcaption>
+      </figure>
+      <figure class="tool-panel" role="tabpanel" id="panel-estoque" aria-labelledby="tab-estoque" tabindex="0" hidden>
+        <div class="media-frame">
+          <img data-src="/assets/img/nekko-os-estoque.webp" alt="Tela de Estoque do NEKKO OS" loading="lazy" decoding="async">
+          <p class="media-empty" hidden>Captura em breve</p>
+        </div>
+        <figcaption>Consulte as peças disponíveis e acompanhe as quantidades em estoque.</figcaption>
+      </figure>
+      <figure class="tool-panel" role="tabpanel" id="panel-vendas" aria-labelledby="tab-vendas" tabindex="0" hidden>
+        <div class="media-frame">
+          <img data-src="/assets/img/nekko-os-vendas.webp" alt="Tela de Vendas do NEKKO OS" loading="lazy" decoding="async">
+          <p class="media-empty" hidden>Captura em breve</p>
+        </div>
+        <figcaption>Registre uma venda com vários itens e acompanhe o total da operação.</figcaption>
+      </figure>
+      <figure class="tool-panel" role="tabpanel" id="panel-ceo" aria-labelledby="tab-ceo" tabindex="0" hidden>
+        <div class="media-frame">
+          <img data-src="/assets/img/nekko-os-notebook.png" alt="Tela de Modo CEO do NEKKO OS" loading="lazy" decoding="async">
+          <p class="media-empty" hidden>Captura em breve</p>
+        </div>
+        <figcaption>Acompanhe os indicadores da empresa e a operação das filiais em um só lugar.</figcaption>
+      </figure>
     </section>
 
     <section class="shell about" id="sobre" aria-labelledby="about-title">
