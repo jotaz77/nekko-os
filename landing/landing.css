@@ -137,3 +137,17 @@ body{position:relative;isolation:isolate}
 .demo-frame:has(video:not([hidden])){aspect-ratio:var(--demo-ratio,16 / 1)}
 .demo-frame video{pointer-events:none}
 .plan-logo{display:block;width:64px;height:50px;object-fit:contain;margin:0 auto .85rem}
+
+.plan-dialog {
+    width:min(30rem,calc(100% - 2rem));
+    padding:clamp(1.25rem,4vw,2rem);
+    border:1px solid #4a6353;
+    border-radius:1.1rem;
+    background:#111b16;
+    color:var(--ink);
+}
+.plan-dialog::backdrop{background:#050a07c9}
+.plan-dialog h2{margin:.25rem 2rem .75rem 0;font-size:1.55rem}
+.plan-dialog p{color:var(--muted);line-height:1.55}
+.dialog-close{float:right}
+.dialog-close button{width:2.5rem;height:2.5rem;border:1px solid var(--line);border-radius:.5rem;background:transparent;color:inherit;font-size:1.3rem;cursor:pointer}
