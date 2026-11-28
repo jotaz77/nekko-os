@@ -1,4 +1,4 @@
-const heroPreview = document.querySelector(".preview img");
+const heroPreview = document.querySelector("#ceo-preview");
 
 function syncPreviewRatio() {
     const { naturalWidth, naturalHeight } = heroPreview;
