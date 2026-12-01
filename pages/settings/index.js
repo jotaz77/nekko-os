@@ -143,7 +143,8 @@ document.addEventListener(
                 const list = document.getElementById("employeesContainer");
                 list.hidden = !list.hidden;
                 employeeToggle.setAttribute("aria-expanded", String(!list.hidden));
-                employeeToggle.textContent = list.hidden ? "Mostrar funcionários" : "Minimizar funcionários";
+                employeeToggle.querySelector("span").textContent = list.hidden ? "Mostrar funcionários" : "Recolher funcionários";
+                if (list.hidden) document.querySelector("[data-employee-actions-menu]")?.dismiss();
             });
             await loadEmployees();
 
@@ -933,6 +934,8 @@ function renderEmployees() {
                             "
                             title="Mais ações"
                             data-action="menu"
+                            aria-label="Ações do funcionário"
+                            aria-expanded="false"
                             data-member-id="${employee.id}"
                         >
 
@@ -992,39 +995,62 @@ function renderEmployees() {
     // ---------------------------------
     // Menu de ações (três pontos)
     // ---------------------------------
+    document.querySelector("[data-employee-actions-menu]")?.dismiss();
     container.querySelectorAll('[data-action="menu"]').forEach(button => {
         button.addEventListener("click", event => {
             event.stopPropagation();
-            const wrapper = button.parentElement;
-            const existing = wrapper.querySelector("[data-employee-actions-menu]");
-            document.querySelectorAll("[data-employee-actions-menu]").forEach(menu => {
-                if (menu !== existing) menu.remove();
-            });
-            if (existing) {
-                existing.remove();
-                return;
-            }
+            const existing = document.querySelector("[data-employee-actions-menu]");
+            const sameButton = button.getAttribute("aria-expanded") === "true";
+            existing?.dismiss();
+            if (sameButton) return;
 
             const member = employees.find(item => item.id === button.dataset.memberId);
             if (!member) return;
             const menu = document.createElement("div");
             menu.setAttribute("data-employee-actions-menu", "true");
-            menu.className = "absolute right-0 top-full mt-2 w-52 rounded-xl border border-[#29322C] bg-[#101510] p-1.5 shadow-2xl z-50";
+            menu.className = "rounded-xl border border-[#29322C] bg-[#101510] p-1.5 shadow-2xl";
             menu.innerHTML = `
                 <button type="button" data-menu-action="edit" class="w-full rounded-lg px-3 py-2.5 text-left text-sm text-slate-200 hover:bg-[#1B241D] hover:text-white">Editar funcionário</button>
                 <button type="button" data-menu-action="toggle" class="w-full rounded-lg px-3 py-2.5 text-left text-sm ${member.active ? 'text-red-300 hover:bg-red-500/10' : 'text-green-300 hover:bg-green-500/10'}">${member.active ? 'Desativar funcionário' : 'Ativar funcionário'}</button>
                 <button type="button" data-menu-action="archive" class="w-full rounded-lg px-3 py-2.5 text-left text-sm text-red-300 hover:bg-red-500/10">Excluir funcionário</button>
             `;
-            wrapper.appendChild(menu);
+            document.body.appendChild(menu);
+            const listeners = new AbortController();
+            const options = { signal: listeners.signal };
+            menu.dismiss = () => {
+                listeners.abort();
+                button.setAttribute("aria-expanded", "false");
+                menu.remove();
+            };
+            button.setAttribute("aria-expanded", "true");
+            const anchor = button.getBoundingClientRect();
+            const width = menu.offsetWidth;
+            const height = menu.offsetHeight;
+            const below = anchor.bottom + 6;
+            const top = below + height <= window.innerHeight - 8 ? below : anchor.top - height - 6;
+            menu.style.top = `${Math.max(8, top)}px`;
+            menu.style.left = `${Math.max(8, Math.min(anchor.right - width, window.innerWidth - width - 8))}px`;
+            document.addEventListener("click", click => {
+                if (!menu.contains(click.target) && !button.contains(click.target)) menu.dismiss();
+            }, options);
+            document.addEventListener("keydown", key => {
+                if (key.key === "Escape") {
+                    menu.dismiss();
+                    button.focus();
+                }
+            }, options);
+            window.addEventListener("resize", menu.dismiss, options);
+            window.addEventListener("scroll", menu.dismiss, { ...options, capture: true });
+            menu.querySelector("button").focus({ preventScroll: true });
 
             menu.querySelector('[data-menu-action="edit"]').addEventListener("click", () => {
-                menu.remove();
+                menu.dismiss();
                 openEditEmployeeModal(member.id);
             });
             menu.querySelector('[data-menu-action="archive"]').addEventListener("click", async event => {
                 if (!confirm("Excluir este funcionário da lista e revogar o acesso à empresa?")) return;
                 event.currentTarget.disabled = true;
-                menu.remove();
+                menu.dismiss();
                 const { error } = await supabaseClient.rpc("archive_company_employee", { p_member_id: member.id });
                 if (error) {
                     alert("Não foi possível excluir o funcionário.");
@@ -1033,7 +1059,7 @@ function renderEmployees() {
                 await loadEmployees();
             });
             menu.querySelector('[data-menu-action="toggle"]').addEventListener("click", async () => {
-                menu.remove();
+                menu.dismiss();
                 const nextActive = !member.active;
                 const verb = nextActive ? "ativar" : "desativar";
                 if (!confirm(`Deseja realmente ${verb} ${member.profiles?.full_name || "este funcionário"}?`)) return;
@@ -1064,11 +1090,6 @@ function renderEmployees() {
         });
     });
 
-    document.addEventListener("click", function closeEmployeeActionMenus(event) {
-        if (!event.target.closest('[data-action="menu"]') && !event.target.closest('[data-employee-actions-menu]')) {
-            document.querySelectorAll("[data-employee-actions-menu]").forEach(menu => menu.remove());
-        }
-    }, { once: true });
 
 }
 
@@ -4065,7 +4086,6 @@ document.addEventListener("DOMContentLoaded", () => {
         modal.classList.remove("hidden");
         modal.classList.add("flex");
         updateThemeChoices();
-        if (window.lucide) lucide.createIcons();
     };
     const close = () => {
         if (!modal) return;
@@ -4096,7 +4116,6 @@ document.addEventListener("DOMContentLoaded", () => {
             const active = button.dataset.themeChoice === current;
             button.classList.toggle("ring-2", active);
             button.classList.toggle("ring-green-400", active && current === "default");
-            button.classList.toggle("ring-red-500", active && current === "dark");
             button.classList.toggle("ring-teal-600", active && current === "light");
             button.setAttribute("aria-pressed", String(active));
         });
