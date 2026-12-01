@@ -2,6 +2,7 @@
 <html lang="pt-BR">
     
 <head>
+    <script src="../../../assets/js/theme-preferences.js"></script>
 
     <link
         rel="icon"
@@ -213,6 +214,7 @@
             .menu-card { min-height: 105px; }
         }
     </style>
+    <link rel="stylesheet" href="../../../assets/css/app-theme.css">
 </head>
 
 <body>
@@ -256,6 +258,10 @@
         </div>
 
         <div class="flex items-center gap-3">
+            <button class="nekko-theme-toggle" type="button" data-nekko-theme-toggle aria-label="Tema claro" aria-pressed="false" title="Usar tema claro">
+                <svg data-theme-icon="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></svg>
+                <svg data-theme-icon="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 15.2A9 9 0 0 1 8.8 3.2a9 9 0 1 0 12 12Z"/></svg>
+            </button>
 
             <div class="px-3 py-2 rounded-[13px] border border-[#20262A] bg-[#0D1012] text-xs text-[#9BA5A9]">
                 <span id="currentStore">Todas as Lojas</span>
