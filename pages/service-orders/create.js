@@ -17,9 +17,24 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     context = result.context;
-    await loadTechnicians();
-
-    editingId = new URLSearchParams(window.location.search).get("id");
+    const params = new URLSearchParams(window.location.search);
+    editingId = params.get("id");
+    if (!editingId && params.has("quote")) {
+        openingQuote = true;
+        const submit = document.getElementById("btnCreate");
+        submit.disabled = true;
+        try {
+            await loadQuote(params.get("quote"));
+            await loadTechnicians();
+            openingQuote = false;
+            submit.disabled = false;
+        } catch (error) {
+            showMessage(error.message || "Não foi possível abrir o orçamento.", "error");
+            return;
+        }
+    } else {
+        await loadTechnicians();
+    }
 
     isEditing = !!editingId;
 
@@ -85,6 +100,8 @@ let context = null;
 let editingId = null;
 let isEditing = false;
 let editingOrder = null;
+let sourceQuoteId = null;
+let openingQuote = false;
 let serviceItems = [];
 
 let pattern = [];
@@ -227,6 +244,29 @@ function fillCustomerFields(customer) {
     document.getElementById("customerComplement").value =
         customer.complement || "";
 
+}
+
+async function loadQuote(id) {
+    const { data: quote, error } = await supabaseClient.from("customer_quotes")
+        .select("id,store_id,customer,equipment,reported_issue,converted_at")
+        .eq("company_id", context.company.id).eq("id", id).single();
+    if (error || !quote || quote.converted_at || (context.store?.id && context.store.id !== quote.store_id)) {
+        throw new Error("Orçamento indisponível nesta loja ou já transferido.");
+    }
+
+    sourceQuoteId = quote.id;
+    const { type, brand, model } = quote.equipment;
+    fillCustomerFields({ ...quote.customer, address_number: quote.customer.number });
+    document.getElementById("deviceType").value = type;
+    document.getElementById("brand").value = brand;
+    document.getElementById("model").value = model;
+    document.getElementById("problem").value = quote.reported_issue;
+    document.getElementById("orderType").disabled = true;
+    document.getElementById("status").disabled = true;
+    document.querySelector("h1").textContent = "Transferir orçamento para OS";
+    document.getElementById("btnCreate").textContent = "Confirmar transferência";
+    document.getElementById("quoteInstructions").hidden = false;
+    context = { ...context, store: { ...context.store, id: quote.store_id } };
 }
 
 async function lookupCustomerByCPF(cpfValue) {
@@ -1617,7 +1657,7 @@ form.addEventListener("submit", async (e) => {
 
     e.preventDefault();
 
-    if (!validateForm()) {
+    if (openingQuote || !validateForm()) {
         return;
     }
 
@@ -1730,33 +1770,22 @@ form.addEventListener("submit", async (e) => {
 
             serviceOrder.created_by = user.id;
 
-            data = await Api.createServiceOrder(
-                serviceOrder
-            );
-
-        // =====================================
-        // SALVAR SERVIÇOS DA OS
-        // =====================================
-        
-        for (
-            const item of serviceItems
-        ) {
-        
-            await Api.createServiceOrderItem({
-        
-                service_order_id:
-                    data.id,
-        
-                service_name:
-                    item.service_name,
-        
-                unit_price:
-                    item.unit_price
-        
-            });
-        
-        }
-
+            if (sourceQuoteId) {
+                const result = await supabaseClient.rpc("convert_customer_quote", {
+                    p_quote_id: sourceQuoteId, p_order: serviceOrder, p_items: serviceItems
+                });
+                if (result.error) throw result.error;
+                data = result.data;
+            } else {
+                data = await Api.createServiceOrder(serviceOrder);
+                for (const item of serviceItems) {
+                    await Api.createServiceOrderItem({
+                        service_order_id: data.id,
+                        service_name: item.service_name,
+                        unit_price: item.unit_price
+                    });
+                }
+            }
      }
 
         // =====================================
@@ -1814,7 +1843,7 @@ form.addEventListener("submit", async (e) => {
         setTimeout(() => {
 
             window.location.href =
-                "./index.html";
+                sourceQuoteId ? "../quotes/index.html" : "./index.html";
 
         }, 1200);
 
