@@ -1,102 +1,117 @@
-/* NEKKO OS — Tema claro: branco, azul-marinho e grafite */
 html[data-nekko-theme="light"] {
   color-scheme: light;
-  --nk-bg: #F4F7FB;
-  --nk-surface: #FFFFFF;
-  --nk-card: #FFFFFF;
-  --nk-border: #DCE4EE;
-  --nk-text: #17212F;
-  --nk-muted: #64748B;
-  --nk-accent: #173B63;
-  --nk-accent-soft: rgba(23, 59, 99, .09);
+  --light-canvas: #f1f6f3;
+  --light-paper: #fff;
+  --light-tint: #eaf3ee;
+  --light-line: #d0ded6;
+  --light-ink: #182923;
+  --light-muted: #4c6359;
+  --light-accent: #176349;
+  --light-accent-hover: #104e39;
+  --nekko-bg: var(--light-canvas);
+  --nekko-card-2: var(--light-paper);
+  --nekko-border-strong: var(--light-line);
+  --nekko-green: var(--light-accent);
+  --nekko-muted: var(--light-muted);
+  background: var(--light-canvas);
 }
-html[data-nekko-theme="dark"] {
-  color-scheme: dark;
-  --nk-accent: #EF4444;
-  --nk-accent-soft: rgba(239,68,68,.12);
-}
+
 html[data-nekko-theme="light"] body {
-  background-color: var(--nk-bg) !important;
-  color: var(--nk-text) !important;
+  color: var(--light-ink) !important;
+  background: radial-gradient(ellipse at top left, #deeee5, transparent 48rem), var(--light-canvas) !important;
 }
-html[data-nekko-theme="light"] body::before { opacity: .06; }
-html[data-nekko-theme="light"] body::after { background: rgba(23,59,99,.035); }
+html[data-nekko-theme="light"] body::before,
+html[data-nekko-theme="light"] body::after { display: none; }
 
-/* Transformar superfícies escuras em superfícies brancas, sem alterar layout */
-html[data-nekko-theme="light"] .bg-black,
-html[data-nekko-theme="light"] .bg-black\/80,
-html[data-nekko-theme="light"] .bg-black\/70 { background-color: rgba(255,255,255,.97) !important; }
+html[data-nekko-theme="light"] :is(
+  body > header, body > header > div > div:last-child,
+  body > header a[aria-label="Voltar ao menu"],
+  main > section:first-child, main > section:nth-of-type(2),
+  #employeesContainer > div, #subscriptionCard,
+  [class^="bg-[#0"], [class*=" bg-[#0"], [class^="bg-[#1"], [class*=" bg-[#1"]
+) {
+  background: var(--light-paper) !important;
+  border-color: var(--light-line) !important;
+}
+html[data-nekko-theme="light"] :is(
+  #companyModal, #storesModal, #preferencesModal, #employeeModal, #editEmployeeModal
+) { background: rgb(16 35 28 / .55) !important; }
 
-html[data-nekko-theme="light"] [class*="bg-[#0"],
-html[data-nekko-theme="light"] [class*="bg-[#1"] {
-  background-color: #FFFFFF !important;
-  background-image: none !important;
+html[data-nekko-theme="light"] :is(
+  #companyModal > div, #storesModal > div, #preferencesModal > div,
+  #companyModal > div > div:first-child, #storesModal > div > div:first-child,
+  #companyLogoPreview, #storesEditContainer > div,
+  #settingsAdministration > div:last-child > button
+) {
+  background: var(--light-paper) !important;
+  border-color: var(--light-line) !important;
 }
-html[data-nekko-theme="light"] [class*="border-[#"],
-html[data-nekko-theme="light"] [class*="border-green-"] {
-  border-color: #DCE4EE !important;
+html[data-nekko-theme="light"] #settingsAdministration > div:last-child > button:hover {
+  background: var(--light-tint) !important;
+  border-color: #a1c3af !important;
 }
-html[data-nekko-theme="light"] .text-white,
-html[data-nekko-theme="light"] .text-slate-100,
-html[data-nekko-theme="light"] .text-slate-200,
-html[data-nekko-theme="light"] .text-slate-300 { color: #17212F !important; }
-html[data-nekko-theme="light"] .text-slate-400,
-html[data-nekko-theme="light"] .text-slate-500,
-html[data-nekko-theme="light"] .text-slate-600 { color: #64748B !important; }
+html[data-nekko-theme="light"] #employeesContainer { background: var(--light-canvas); }
 
-/* Azul-marinho discreto no lugar do verde como cor de ação */
-html[data-nekko-theme="light"] [class*="text-green-"],
-html[data-nekko-theme="light"] [class*="group-hover:text-green-"],
-html[data-nekko-theme="light"] [class*="hover:text-green-"] { color: #173B63 !important; }
-html[data-nekko-theme="light"] [class*="bg-green-"] { background-color: rgba(23,59,99,.08) !important; }
-html[data-nekko-theme="light"] [class*="border-green-"],
-html[data-nekko-theme="light"] [class*="hover:border-green-"] { border-color: rgba(23,59,99,.20) !important; }
-
-html[data-nekko-theme="light"] input,
-html[data-nekko-theme="light"] select,
-html[data-nekko-theme="light"] textarea {
-  background: #FFFFFF !important;
-  color: #17212F !important;
-  border-color: #CBD5E1 !important;
+html[data-nekko-theme="light"] [class*="border-[#"] { border-color: var(--light-line) !important; }
+html[data-nekko-theme="light"] :is(.text-white, .text-slate-100, .text-slate-200, .text-slate-300) {
+  color: var(--light-ink) !important;
 }
-html[data-nekko-theme="light"] input::placeholder,
-html[data-nekko-theme="light"] textarea::placeholder { color: #94A3B8 !important; }
-html[data-nekko-theme="light"] table { color: #17212F; }
-html[data-nekko-theme="light"] .shadow-2xl,
-html[data-nekko-theme="light"] .shadow-xl {
-  box-shadow: 0 12px 32px rgba(15, 35, 60, .08) !important;
+html[data-nekko-theme="light"] :is(.text-slate-400, .text-slate-500, .text-slate-600) {
+  color: var(--light-muted) !important;
+}
+html[data-nekko-theme="light"] :is(.text-green-300, .text-green-400, .text-green-500, .text-teal-700) {
+  color: var(--light-accent) !important;
+}
+html[data-nekko-theme="light"] :is(.text-red-300, .text-red-400, .text-red-500) {
+  color: #9b303b !important;
+}
+html[data-nekko-theme="light"] :is(.text-amber-200, .text-amber-300, .text-yellow-400) {
+  color: #79520c !important;
 }
 
-/* Tema escuro alternativo: mantém superfícies e muda destaque para vermelho */
-html[data-nekko-theme="dark"] [class*="text-green-"],
-html[data-nekko-theme="dark"] [class*="group-hover:text-green-"],
-html[data-nekko-theme="dark"] [class*="hover:text-green-"] { color: #EF4444 !important; }
-html[data-nekko-theme="dark"] [class*="bg-green-"] { background-color: rgba(239,68,68,.12) !important; }
-html[data-nekko-theme="dark"] [class*="border-green-"],
-html[data-nekko-theme="dark"] [class*="hover:border-green-"] { border-color: rgba(239,68,68,.32) !important; }
-html[data-nekko-theme="dark"] [class*="shadow-[0_0_"][class*="green"] { box-shadow: 0 0 20px rgba(239,68,68,.10) !important; }
+html[data-nekko-theme="light"] :is(button.bg-green-500, button.bg-green-600, #registerEmployeeButton) {
+  background: var(--light-accent) !important;
+  color: #fff !important;
+}
+html[data-nekko-theme="light"] :is(button.bg-green-500, button.bg-green-600, #registerEmployeeButton):hover {
+  background: var(--light-accent-hover) !important;
+}
+html[data-nekko-theme="light"] :is(input, select, textarea) {
+  background: #fbfdfb !important;
+  color: var(--light-ink) !important;
+  border-color: #b7ccc0 !important;
+  accent-color: var(--light-accent);
+}
+html[data-nekko-theme="light"] :is(input, textarea)::placeholder { color: #60786d; }
+html[data-nekko-theme="light"] :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--light-accent);
+  outline-offset: 3px;
+}
 
-/* Cabeçalhos, painéis principais e modais */
-html[data-nekko-theme="light"] body > header,
-html[data-nekko-theme="light"] main > section:first-child,
-html[data-nekko-theme="light"] main > section:nth-of-type(2) {
-  background: #FFFFFF !important;
-  color: #17212F !important;
-  border-color: #DCE4EE !important;
+html[data-nekko-theme="light"] :is(.shadow-xl, .shadow-2xl, body > header, main > section) {
+  box-shadow: 0 12px 36px rgb(30 60 44 / .08) !important;
 }
-html[data-nekko-theme="light"] main > section:first-child h2,
-html[data-nekko-theme="light"] main > section:nth-of-type(2) h3 { color: #17212F !important; }
-html[data-nekko-theme="light"] body > header p { color: #173B63 !important; }
+html[data-nekko-theme="light"] :is([data-employee-actions-menu] button:hover, [data-employee-actions-menu] button:focus-visible, .theme-choice:hover) {
+  background: var(--light-tint) !important;
+}
+html[data-nekko-theme="light"] #preferencesModal .theme-choice[aria-pressed="true"] {
+  border-color: var(--light-accent) !important;
+  background: var(--light-tint) !important;
+}
+html[data-nekko-theme="light"] #subscriptionCard #subscriptionStatus[data-state="active"] { color: var(--light-accent); }
+html[data-nekko-theme="light"] #subscriptionCard #subscriptionStatus:is([data-state="pending"], [data-state="past_due"]) { color: #79520c; }
+html[data-nekko-theme="light"] #subscriptionCard #subscriptionStatus:is([data-state="canceled"], [data-state="cancelled"], [data-state="unavailable"]) { color: var(--light-muted); }
 
-/* Modal de tema: cards legíveis também no tema claro */
-html[data-nekko-theme="light"] #preferencesModal > div {
-  background: #FFFFFF !important;
-  border-color: #DCE4EE !important;
+html[data-nekko-theme="light"] #settingsAdministration > div:last-child > button > div:first-child {
+  color: var(--light-accent) !important;
+  background: var(--light-tint) !important;
+  border-color: var(--light-line) !important;
 }
-html[data-nekko-theme="light"] #preferencesModal [data-theme-choice] {
-  background: #F8FAFC !important;
-  border-color: #DCE4EE !important;
+html[data-nekko-theme="light"] #settingsAdministration p { color: var(--light-muted) !important; }
+html[data-nekko-theme="light"] main > section:first-child::after { color: var(--light-accent); }
+html[data-nekko-theme="light"] .theme-choice[data-theme-choice="default"] > div {
+  background: linear-gradient(135deg, #080d09, #1a241d) !important;
 }
-html[data-nekko-theme="light"] #preferencesModal [data-theme-choice] strong { color: #17212F !important; }
-html[data-nekko-theme="light"] #preferencesModal [data-theme-choice] span { color: #64748B !important; }
-html[data-nekko-theme="light"] #preferencesModal [data-theme-choice="light"] { border-color: #173B63 !important; }
+html[data-nekko-theme="light"] .theme-choice[data-theme-choice="default"] > div span {
+  color: #79d5a6 !important;
+}
