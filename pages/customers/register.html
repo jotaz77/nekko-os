@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <meta name="referrer" content="no-referrer">
-    <title>Cadastro Independente • NEKKO OS</title>
+    <title>Solicitar orçamento • NEKKO OS</title>
     <style>
         :root { color-scheme: dark; font: 16px system-ui; background: #0d120f; color: #f1f7f3; }
         body { margin: 0; padding: 2rem 1rem; }
@@ -13,7 +13,7 @@
         h1 { margin-top: 0; }
         form, label { display: grid; gap: .5rem; }
         form { gap: 1rem; }
-        input, button { font: inherit; border: 1px solid #526359; border-radius: .5rem; padding: .75rem; }
+        input, select, textarea, button { font: inherit; border: 1px solid #526359; border-radius: .5rem; padding: .75rem; }
         button { background: #68cf93; color: #102419; font-weight: 700; cursor: pointer; }
         button:disabled { opacity: .65; cursor: wait; }
         p { color: #bccac0; line-height: 1.5; }
@@ -25,13 +25,32 @@
 </head>
 <body>
     <main>
-        <h1>Cadastro de cliente</h1>
+        <h1>Solicitar orçamento</h1>
         <p id="registration-location"></p>
         <form hidden>
+            <h2>Seus dados</h2>
             <label>Nome completo <input name="name" autocomplete="name" minlength="2" maxlength="120" required></label>
             <label>CPF <input name="cpf" inputmode="numeric" maxlength="14" required></label>
             <label>Telefone ou WhatsApp <input name="phone" type="tel" autocomplete="tel-national" maxlength="16" required></label>
-            <button type="submit">Enviar cadastro</button>
+            <label>CEP <input name="cep" inputmode="numeric" autocomplete="postal-code" maxlength="9" required></label>
+            <label>Rua <input name="address" maxlength="180" required></label>
+            <label>Número <input name="number" maxlength="30" required></label>
+            <label>Bairro <input name="neighborhood" maxlength="100" required></label>
+            <label>Cidade <input name="city" autocomplete="address-level2" maxlength="100" required></label>
+            <label>UF <input name="state" autocomplete="address-level1" maxlength="2" pattern="[A-Za-z]{2}" required></label>
+            <label>Complemento <input name="complement" maxlength="120"></label>
+            <h2>Equipamento e defeito</h2>
+            <label>Tipo
+                <select name="type" required>
+                    <option value="">Selecione</option>
+                    <option>Smartphone</option><option>Notebook</option><option>Tablet</option>
+                    <option>Smartwatch</option><option>Videogame</option><option>Desktop</option><option>Outro</option>
+                </select>
+            </label>
+            <label>Marca <input name="brand" maxlength="60" required></label>
+            <label>Modelo <input name="model" maxlength="80" required></label>
+            <label>Descreva o defeito <textarea name="issue" rows="4" minlength="3" maxlength="2000" required></textarea></label>
+            <button type="submit">Enviar solicitação</button>
         </form>
         <p id="registration-status" role="status">Verificando o link…</p>
     </main>
