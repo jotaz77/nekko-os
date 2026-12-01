@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <meta name="referrer" content="no-referrer">
+    <title>Cadastro Independente • NEKKO OS</title>
+    <style>
+        :root { color-scheme: dark; font: 16px system-ui; background: #0d120f; color: #f1f7f3; }
+        body { margin: 0; padding: 2rem 1rem; }
+        main { max-width: 30rem; margin: 6vh auto; padding: clamp(1rem, 5vw, 2rem); background: #151c17; border: 1px solid #344439; border-radius: 1rem; }
+        h1 { margin-top: 0; }
+        form, label { display: grid; gap: .5rem; }
+        form { gap: 1rem; }
+        input, button { font: inherit; border: 1px solid #526359; border-radius: .5rem; padding: .75rem; }
+        button { background: #68cf93; color: #102419; font-weight: 700; cursor: pointer; }
+        button:disabled { opacity: .65; cursor: wait; }
+        p { color: #bccac0; line-height: 1.5; }
+        [hidden] { display: none !important; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="../../assets/js/config.js" defer></script>
+    <script src="./register.js" defer></script>
+</head>
+<body>
+    <main>
+        <h1>Cadastro de cliente</h1>
+        <p id="registration-location"></p>
+        <form hidden>
+            <label>Nome completo <input name="name" autocomplete="name" minlength="2" maxlength="120" required></label>
+            <label>CPF <input name="cpf" inputmode="numeric" maxlength="14" required></label>
+            <label>Telefone ou WhatsApp <input name="phone" type="tel" autocomplete="tel-national" maxlength="16" required></label>
+            <button type="submit">Enviar cadastro</button>
+        </form>
+        <p id="registration-status" role="status">Verificando o link…</p>
+    </main>
+</body>
+</html>
