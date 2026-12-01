@@ -107,7 +107,7 @@ function renderTechnicians(
         
         };
 
-        list.innerHTML += `
+        list.insertAdjacentHTML("beforeend", `
 
         <div
             class="bg-[#141A16]
@@ -116,14 +116,13 @@ function renderTechnicians(
                    rounded-3xl
                    p-6
                    hover:border-green-500
-                   transition
-                   cursor-pointer">
+                   transition">
 
             <div class="flex items-center justify-between">
 
                 <h2 class="text-xl font-semibold">
 
-                    ${technician.name}
+                    <span data-technician-name></span>
 
                 </h2>
 
@@ -150,11 +149,7 @@ function renderTechnicians(
 
             <p class="text-slate-500 mt-3">
 
-                📍 ${
-                    technician.stores?.name ||
-
-                    "Todas as lojas"
-                }
+                📍 <span data-technician-store></span>
 
             </p>
 
@@ -187,10 +182,15 @@ function renderTechnicians(
 
             </div>
 
+            <a class="mt-5 inline-block rounded-xl border border-[#29322C] px-4 py-2 text-sm hover:border-green-500">
+                Editar técnico
+            </a>
         </div>
+        `);
 
-        `;
-
+        const card = list.lastElementChild;
+        card.querySelector("[data-technician-name]").textContent = technician.name;
+        card.querySelector("[data-technician-store]").textContent = technician.stores?.name || "Todas as lojas";
+        card.querySelector("a").href = `./create.html?edit=${encodeURIComponent(technician.id)}`;
     });
-
 }
