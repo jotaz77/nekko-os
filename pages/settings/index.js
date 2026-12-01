@@ -137,6 +137,14 @@ document.addEventListener(
             // Funcionários
             // ---------------------------------
             
+            setupCustomerRegistration();
+            const employeeToggle = document.getElementById("toggleEmployees");
+            employeeToggle.addEventListener("click", () => {
+                const list = document.getElementById("employeesContainer");
+                list.hidden = !list.hidden;
+                employeeToggle.setAttribute("aria-expanded", String(!list.hidden));
+                employeeToggle.textContent = list.hidden ? "Mostrar funcionários" : "Minimizar funcionários";
+            });
             await loadEmployees();
 
 
@@ -411,6 +419,7 @@ async function loadEmployees() {
                     "company_id",
                     appContext.company.id
                 )
+                .is("archived_at", null)
                 .neq(
                     "role",
                     "CEO"
@@ -1004,12 +1013,24 @@ function renderEmployees() {
             menu.innerHTML = `
                 <button type="button" data-menu-action="edit" class="w-full rounded-lg px-3 py-2.5 text-left text-sm text-slate-200 hover:bg-[#1B241D] hover:text-white">Editar funcionário</button>
                 <button type="button" data-menu-action="toggle" class="w-full rounded-lg px-3 py-2.5 text-left text-sm ${member.active ? 'text-red-300 hover:bg-red-500/10' : 'text-green-300 hover:bg-green-500/10'}">${member.active ? 'Desativar funcionário' : 'Ativar funcionário'}</button>
+                <button type="button" data-menu-action="archive" class="w-full rounded-lg px-3 py-2.5 text-left text-sm text-red-300 hover:bg-red-500/10">Excluir funcionário</button>
             `;
             wrapper.appendChild(menu);
 
             menu.querySelector('[data-menu-action="edit"]').addEventListener("click", () => {
                 menu.remove();
                 openEditEmployeeModal(member.id);
+            });
+            menu.querySelector('[data-menu-action="archive"]').addEventListener("click", async event => {
+                if (!confirm("Excluir este funcionário da lista e revogar o acesso à empresa?")) return;
+                event.currentTarget.disabled = true;
+                menu.remove();
+                const { error } = await supabaseClient.rpc("archive_company_employee", { p_member_id: member.id });
+                if (error) {
+                    alert("Não foi possível excluir o funcionário.");
+                    return;
+                }
+                await loadEmployees();
             });
             menu.querySelector('[data-menu-action="toggle"]').addEventListener("click", async () => {
                 menu.remove();
@@ -4272,4 +4293,60 @@ async function reconcileCompanySubscription(_event, { silent = false } = {}) {
         if (label) label.textContent = originalLabel;
         if (window.lucide) window.lucide.createIcons();
     }
+}
+
+function setupCustomerRegistration() {
+    const storeSelect = document.getElementById("registrationStore");
+    const url = document.getElementById("customerRegistrationUrl");
+    const status = document.getElementById("customerRegistrationStatus");
+    const generate = document.getElementById("generateRegistrationLink");
+    const revoke = document.getElementById("revokeRegistrationLink");
+    const copy = document.getElementById("copyRegistrationLink");
+    stores.filter(store => store.active !== false).forEach(store => {
+        storeSelect.add(new Option(store.name, store.id));
+    });
+
+    async function manageLink(action) {
+        const storeId = storeSelect.value;
+        if (!storeId) {
+            generate.disabled = revoke.disabled = copy.disabled = true;
+            status.textContent = "Cadastre uma loja ativa para gerar um link.";
+            return;
+        }
+        storeSelect.disabled = generate.disabled = revoke.disabled = copy.disabled = true;
+        try {
+            const { data: token, error } = await supabaseClient.rpc("manage_customer_registration_link", {
+                p_store_id: storeId, p_action: action
+            });
+            if (error) throw error;
+            url.value = token ? new URL(`../customers/register.html#link=${token}`, location.href).href : "";
+            url.hidden = !token;
+            status.textContent = token ? "Link ativo." : "Nenhum link ativo para esta loja.";
+        } catch {
+            url.value = "";
+            url.hidden = true;
+            status.textContent = "Não foi possível consultar ou alterar o link.";
+        } finally {
+            storeSelect.disabled = generate.disabled = false;
+            revoke.disabled = copy.disabled = !url.value;
+        }
+    }
+
+    storeSelect.addEventListener("change", () => manageLink("get"));
+    generate.addEventListener("click", () => {
+        if (!url.value || confirm("Gerar outro link invalida o link já compartilhado. Continuar?")) manageLink("rotate");
+    });
+    revoke.addEventListener("click", () => {
+        if (confirm("Revogar o link público desta loja?")) manageLink("revoke");
+    });
+    copy.addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(url.value);
+            status.textContent = "Link copiado.";
+        } catch {
+            url.select();
+            status.textContent = "Selecione e copie o link exibido.";
+        }
+    });
+    void manageLink("get");
 }
