@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   const KEY = "nekko_os_theme";
-  const valid = ["default", "dark", "light"];
+  const valid = ["default", "light"];
   function get() {
     try { const value = localStorage.getItem(KEY); return valid.includes(value) ? value : "default"; }
     catch (_) { return "default"; }
