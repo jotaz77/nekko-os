@@ -922,7 +922,9 @@ main > section:nth-of-type(3) > div:last-child > div:not(#subscriptionCard)::bef
             </div>
 
 
-            <!-- Lista futura -->
+            <div class="px-6 pt-4">
+                <button id="toggleEmployees" type="button" aria-expanded="true" aria-controls="employeesContainer" class="rounded-lg border border-[#29322C] px-3 py-2 text-sm">Minimizar funcionários</button>
+            </div>
 
             <div
                 id="employeesContainer"
@@ -996,6 +998,20 @@ main > section:nth-of-type(3) > div:last-child > div:not(#subscriptionCard)::bef
 
         </section>
 
+
+        <section class="rounded-3xl border border-[#29322C] bg-[#141A16] p-6" aria-labelledby="customerRegistrationTitle">
+            <h2 id="customerRegistrationTitle" class="text-xl font-semibold">Cadastro Independente</h2>
+            <p class="mt-2 text-sm text-slate-400">Compartilhe um link para seus clientes se cadastrarem na loja escolhida.</p>
+            <label for="registrationStore" class="mt-4 block text-sm">Loja</label>
+            <select id="registrationStore" class="mt-2 w-full rounded-lg border border-[#29322C] bg-[#0D120E] p-2"></select>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <button id="generateRegistrationLink" type="button" class="rounded-lg bg-green-500 px-3 py-2 font-semibold text-black">Gerar novo link</button>
+                <button id="revokeRegistrationLink" type="button" class="rounded-lg border border-[#29322C] px-3 py-2">Revogar link</button>
+                <button id="copyRegistrationLink" type="button" class="rounded-lg border border-[#29322C] px-3 py-2">Copiar link</button>
+            </div>
+            <input id="customerRegistrationUrl" aria-label="Link público de cadastro" class="mt-3 w-full rounded-lg border border-[#29322C] bg-[#0D120E] p-2" type="url" readonly hidden>
+            <p id="customerRegistrationStatus" class="mt-2 text-sm text-slate-400" role="status"></p>
+        </section>
 
         <!-- ========================================= -->
         <!-- OUTRAS CONFIGURAÇÕES -->
