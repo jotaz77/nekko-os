@@ -1,117 +1,118 @@
 html[data-nekko-theme="light"] {
   color-scheme: light;
-  --light-canvas: #f1f6f3;
-  --light-paper: #fff;
-  --light-tint: #eaf3ee;
-  --light-line: #d0ded6;
-  --light-ink: #182923;
-  --light-muted: #4c6359;
-  --light-accent: #176349;
-  --light-accent-hover: #104e39;
-  --nekko-bg: var(--light-canvas);
-  --nekko-card-2: var(--light-paper);
-  --nekko-border-strong: var(--light-line);
-  --nekko-green: var(--light-accent);
-  --nekko-muted: var(--light-muted);
-  background: var(--light-canvas);
+  --app-canvas: #f1f6f3;
+  --app-paper: #fff;
+  --app-tint: #eaf3ee;
+  --app-line: #d0ded6;
+  --app-ink: #182923;
+  --app-muted: #4c6359;
+  --app-accent: #176349;
+  --app-accent-hover: #104e39;
+  --bg: var(--app-canvas);
+  --panel: var(--app-paper);
+  --panel2: var(--app-tint);
+  --border: var(--app-line);
+  --green: var(--app-accent);
+  --muted: var(--app-muted);
+  background: var(--app-canvas) !important;
 }
 
 html[data-nekko-theme="light"] body {
-  color: var(--light-ink) !important;
-  background: radial-gradient(ellipse at top left, #deeee5, transparent 48rem), var(--light-canvas) !important;
+  color: var(--app-ink) !important;
+  background: radial-gradient(ellipse at top left,#e2efe7,transparent 46rem),var(--app-canvas) !important;
 }
-html[data-nekko-theme="light"] body::before,
-html[data-nekko-theme="light"] body::after { display: none; }
 
 html[data-nekko-theme="light"] :is(
-  body > header, body > header > div > div:last-child,
-  body > header a[aria-label="Voltar ao menu"],
-  main > section:first-child, main > section:nth-of-type(2),
-  #employeesContainer > div, #subscriptionCard,
-  [class^="bg-[#0"], [class*=" bg-[#0"], [class^="bg-[#1"], [class*=" bg-[#1"]
+  .ceo-card, .access-card, .intro-overlay, .intro-logo, .chart-tooltip,
+  [class*="bg-[#0"], [class*="bg-[#1"], [class*="bg-[#2"],
+  .bg-slate-950, .bg-slate-900, .bg-slate-800, .bg-gray-900
 ) {
-  background: var(--light-paper) !important;
-  border-color: var(--light-line) !important;
+  background: var(--app-paper) !important;
+  border-color: var(--app-line) !important;
 }
-html[data-nekko-theme="light"] :is(
-  #companyModal, #storesModal, #preferencesModal, #employeeModal, #editEmployeeModal
-) { background: rgb(16 35 28 / .55) !important; }
 
 html[data-nekko-theme="light"] :is(
-  #companyModal > div, #storesModal > div, #preferencesModal > div,
-  #companyModal > div > div:first-child, #storesModal > div > div:first-child,
-  #companyLogoPreview, #storesEditContainer > div,
-  #settingsAdministration > div:last-child > button
+  .menu-icon,.access-logo, .access-card:hover,
+  .menu-card:hover, [class*="hover:bg-[#"]:hover
 ) {
-  background: var(--light-paper) !important;
-  border-color: var(--light-line) !important;
+  background: var(--app-tint) !important;
+  border-color: var(--app-line) !important;
 }
-html[data-nekko-theme="light"] #settingsAdministration > div:last-child > button:hover {
-  background: var(--light-tint) !important;
-  border-color: #a1c3af !important;
+html[data-nekko-theme="light"] :is(.menu-icon,.access-logo,.access-arrow) { color: var(--app-accent); }
+html[data-nekko-theme="light"] :is([class*="border-[#"],.border-slate-700,.border-slate-800) { border-color: var(--app-line) !important; }
+html[data-nekko-theme="light"] :is(.text-white,.text-slate-50,.text-slate-100,.text-slate-200,.text-slate-300,.text-gray-200,.text-gray-300,[class*="text-[#E"],[class*="text-[#F"]) {
+  color: var(--app-ink) !important;
 }
-html[data-nekko-theme="light"] #employeesContainer { background: var(--light-canvas); }
+html[data-nekko-theme="light"] :is(.text-slate-400,.text-slate-500,.text-slate-600,.text-gray-400,.text-gray-500,[class*="text-[#7"],[class*="text-[#8"],[class*="text-[#9"],[class*="text-[#A"],[class*="text-[#B"]) {
+  color: var(--app-muted) !important;
+}
+html[data-nekko-theme="light"] :is(.text-green-300,.text-green-400,.text-emerald-300,.text-emerald-400,[class*="text-[#19D37B"]) {
+  color: var(--app-accent) !important;
+}
+html[data-nekko-theme="light"] :is(.text-red-300,.text-red-400,.text-rose-400) { color: #9b303b !important; }
+html[data-nekko-theme="light"] :is(.text-amber-300,.text-amber-400,.text-yellow-300,.text-yellow-400) { color: #79520c !important; }
 
-html[data-nekko-theme="light"] [class*="border-[#"] { border-color: var(--light-line) !important; }
-html[data-nekko-theme="light"] :is(.text-white, .text-slate-100, .text-slate-200, .text-slate-300) {
-  color: var(--light-ink) !important;
+html[data-nekko-theme="light"] :is(
+  .nekko-primary-button,
+  [class~="bg-green-500"], [class~="bg-green-600"], [class~="bg-emerald-600"]
+):is(button,a) {
+  color:#fff !important;
+  background:var(--app-accent) !important;
+  border-color:var(--app-accent) !important;
 }
-html[data-nekko-theme="light"] :is(.text-slate-400, .text-slate-500, .text-slate-600) {
-  color: var(--light-muted) !important;
+html[data-nekko-theme="light"] :is(button,a):is(.nekko-primary-button,.bg-green-500,.bg-green-600,.bg-emerald-600):hover {
+  background:var(--app-accent-hover) !important;
 }
-html[data-nekko-theme="light"] :is(.text-green-300, .text-green-400, .text-green-500, .text-teal-700) {
-  color: var(--light-accent) !important;
+html[data-nekko-theme="light"] :is(input:not([type="checkbox"],[type="radio"]),select,textarea) {
+  color:var(--app-ink) !important;
+  background:#fbfdfb !important;
+  border-color:#b7ccc0 !important;
 }
-html[data-nekko-theme="light"] :is(.text-red-300, .text-red-400, .text-red-500) {
-  color: #9b303b !important;
-}
-html[data-nekko-theme="light"] :is(.text-amber-200, .text-amber-300, .text-yellow-400) {
-  color: #79520c !important;
-}
-
-html[data-nekko-theme="light"] :is(button.bg-green-500, button.bg-green-600, #registerEmployeeButton) {
-  background: var(--light-accent) !important;
-  color: #fff !important;
-}
-html[data-nekko-theme="light"] :is(button.bg-green-500, button.bg-green-600, #registerEmployeeButton):hover {
-  background: var(--light-accent-hover) !important;
-}
-html[data-nekko-theme="light"] :is(input, select, textarea) {
-  background: #fbfdfb !important;
-  color: var(--light-ink) !important;
-  border-color: #b7ccc0 !important;
-  accent-color: var(--light-accent);
-}
-html[data-nekko-theme="light"] :is(input, textarea)::placeholder { color: #60786d; }
-html[data-nekko-theme="light"] :is(button, a, input, select, textarea):focus-visible {
-  outline: 2px solid var(--light-accent);
-  outline-offset: 3px;
+html[data-nekko-theme="light"] :is(input,textarea)::placeholder { color:#60786d !important; }
+html[data-nekko-theme="light"] :is(input,select,textarea) { accent-color:var(--app-accent); }
+html[data-nekko-theme="light"] :is(a,button,input,select,textarea):focus-visible {
+  outline:2px solid var(--app-accent);
+  outline-offset:3px;
 }
 
-html[data-nekko-theme="light"] :is(.shadow-xl, .shadow-2xl, body > header, main > section) {
-  box-shadow: 0 12px 36px rgb(30 60 44 / .08) !important;
+.nekko-theme-toggle {
+  display:inline-grid;
+  place-items:center;
+  width:2.5rem;
+  height:2.5rem;
+  flex:none;
+  border:1px solid #34443a;
+  border-radius:.8rem;
+  background:#111a15;
+  color:#8ee1ad;
+  cursor:pointer;
 }
-html[data-nekko-theme="light"] :is([data-employee-actions-menu] button:hover, [data-employee-actions-menu] button:focus-visible, .theme-choice:hover) {
-  background: var(--light-tint) !important;
-}
-html[data-nekko-theme="light"] #preferencesModal .theme-choice[aria-pressed="true"] {
-  border-color: var(--light-accent) !important;
-  background: var(--light-tint) !important;
-}
-html[data-nekko-theme="light"] #subscriptionCard #subscriptionStatus[data-state="active"] { color: var(--light-accent); }
-html[data-nekko-theme="light"] #subscriptionCard #subscriptionStatus:is([data-state="pending"], [data-state="past_due"]) { color: #79520c; }
-html[data-nekko-theme="light"] #subscriptionCard #subscriptionStatus:is([data-state="canceled"], [data-state="cancelled"], [data-state="unavailable"]) { color: var(--light-muted); }
+.nekko-theme-toggle:hover { border-color:currentColor; }
+.nekko-theme-toggle svg { width:1.15rem; height:1.15rem; }
+.nekko-theme-toggle [data-theme-icon="moon"] { display:none; }
+.nekko-theme-toggle[aria-pressed="true"] [data-theme-icon="moon"] { display:block; }
+.nekko-theme-toggle[aria-pressed="true"] [data-theme-icon="sun"] { display:none; }
+html[data-nekko-theme="light"] .nekko-theme-toggle { background:var(--app-paper); color:var(--app-accent); border-color:var(--app-line); }
 
-html[data-nekko-theme="light"] #settingsAdministration > div:last-child > button > div:first-child {
-  color: var(--light-accent) !important;
-  background: var(--light-tint) !important;
-  border-color: var(--light-line) !important;
+@media print {
+  .nekko-theme-toggle { display:none !important; }
 }
-html[data-nekko-theme="light"] #settingsAdministration p { color: var(--light-muted) !important; }
-html[data-nekko-theme="light"] main > section:first-child::after { color: var(--light-accent); }
-html[data-nekko-theme="light"] .theme-choice[data-theme-choice="default"] > div {
-  background: linear-gradient(135deg, #080d09, #1a241d) !important;
+
+html[data-nekko-theme="light"] :is(.nekko-panel,.plan-card,.current-subscription,.page-state,.page-header) {
+  background:var(--app-paper) !important;
+  border-color:var(--app-line) !important;
+  box-shadow:0 12px 36px rgb(30 60 44 / .08);
 }
-html[data-nekko-theme="light"] .theme-choice[data-theme-choice="default"] > div span {
-  color: #79d5a6 !important;
+html[data-nekko-theme="light"] .plan-card.featured { border-color:#8abca2 !important; }
+html[data-nekko-theme="light"] :is(.nekko-title-icon,.mode-brand,.mode-status,.plan-badge,.current-badge,.pending-buttons .cancel-attempt) {
+  color:var(--app-accent);
+  background:var(--app-tint);
+  border-color:var(--app-line);
+}
+html[data-nekko-theme="light"] :is(.back-link,.eyebrow,.mode-status) { color:var(--app-accent); }
+html[data-nekko-theme="light"] :is(.muted,.price-interval,.page-state,.mode-header p) { color:var(--app-muted); }
+html[data-nekko-theme="light"] .page-state.is-error { color:#9b303b; border-color:#e0b6b9 !important; }
+html[data-nekko-theme="light"] :is(.primary-btn:not(.cancel-attempt)) { color:#fff; background:var(--app-accent); }
+html[data-nekko-theme="light"] :is(.bg-black\/50,.bg-black\/60,.bg-black\/70,.bg-black\/80) {
+  background-color:rgb(16 35 28 / .55) !important;
 }
