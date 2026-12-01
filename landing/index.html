@@ -41,7 +41,11 @@
     </section>
 
     <section class="shell showcase" id="demonstracao" aria-labelledby="showcase-title">
-      <h2 id="showcase-title">Veja o NEKKO OS em ação</h2>
+      <div class="showcase-head">
+        <p class="eyebrow">Telas reais do sistema</p>
+        <h2 id="showcase-title">Veja o NEKKO OS em ação</h2>
+        <p class="showcase-sub">Navegue pelas ferramentas e clique na tela para ver em tamanho cheio.</p>
+      </div>
       <div class="tool-tabs" role="tablist" aria-label="Ferramentas do NEKKO OS">
         <button type="button" role="tab" id="tab-ordens" aria-controls="panel-ordens" aria-selected="true" tabindex="0">Ordens de serviço</button>
         <button type="button" role="tab" id="tab-estoque" aria-controls="panel-estoque" aria-selected="false" tabindex="-1">Estoque</button>
@@ -49,33 +53,73 @@
         <button type="button" role="tab" id="tab-ceo" aria-controls="panel-ceo" aria-selected="false" tabindex="-1">Modo CEO</button>
       </div>
       <figure class="tool-panel" role="tabpanel" id="panel-ordens" aria-labelledby="tab-ordens" tabindex="0">
-        <div class="media-frame">
-          <img src="/assets/img/nekko-os-ordens.webp" alt="Tela de Ordens de serviço do NEKKO OS" loading="lazy" decoding="async">
-          <p class="media-empty" hidden>Captura em breve</p>
+        <div class="window">
+          <div class="window-bar">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="window-title">NEKKO OS · Ordens de serviço</span>
+            <button type="button" class="expand" data-expand aria-label="Ver Ordens de serviço em tela cheia"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span>Tela cheia</span></button>
+          </div>
+          <div class="media-frame">
+            <img src="/assets/img/nekko-os-ordens.webp" width="1160" height="725" alt="Tela de Ordens de serviço do NEKKO OS" loading="lazy" decoding="async">
+            <span class="callout l" style="--x:41.29%;--y:40.14%;--d:.5s" aria-hidden="true">Status de cada OS</span>
+            <span class="callout l" style="--x:73.53%;--y:32.0%;--d:.85s" aria-hidden="true">Todas as OS em um só lugar</span>
+            <p class="media-empty" hidden>Captura em breve</p>
+          </div>
         </div>
         <figcaption>Veja quais equipamentos estão em reparo, prontos ou aguardando entrega.</figcaption>
       </figure>
       <figure class="tool-panel" role="tabpanel" id="panel-estoque" aria-labelledby="tab-estoque" tabindex="0" hidden>
-        <div class="media-frame">
-          <img data-src="/assets/img/nekko-os-estoque.webp" alt="Tela de Estoque do NEKKO OS" loading="lazy" decoding="async">
-          <p class="media-empty" hidden>Captura em breve</p>
+        <div class="window">
+          <div class="window-bar">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="window-title">NEKKO OS · Estoque</span>
+            <button type="button" class="expand" data-expand aria-label="Ver Estoque em tela cheia"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span>Tela cheia</span></button>
+          </div>
+          <div class="media-frame">
+            <img data-src="/assets/img/nekko-os-estoque.webp" width="1488" height="930" alt="Tela de Estoque do NEKKO OS" loading="lazy" decoding="async">
+            <span class="callout t" style="--x:58.74%;--y:56.99%;--d:.5s" aria-hidden="true">Sinaliza estoque baixo</span>
+            <span class="callout t" style="--x:77.55%;--y:31.83%;--d:.85s" aria-hidden="true">Valor total do estoque</span>
+            <p class="media-empty" hidden>Captura em breve</p>
+          </div>
         </div>
         <figcaption>Consulte as peças disponíveis e acompanhe as quantidades em estoque.</figcaption>
       </figure>
       <figure class="tool-panel" role="tabpanel" id="panel-vendas" aria-labelledby="tab-vendas" tabindex="0" hidden>
-        <div class="media-frame">
-          <img data-src="/assets/img/nekko-os-vendas.webp" alt="Tela de Vendas do NEKKO OS" loading="lazy" decoding="async">
-          <p class="media-empty" hidden>Captura em breve</p>
+        <div class="window">
+          <div class="window-bar">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="window-title">NEKKO OS · Vendas</span>
+            <button type="button" class="expand" data-expand aria-label="Ver Vendas em tela cheia"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span>Tela cheia</span></button>
+          </div>
+          <div class="media-frame">
+            <img data-src="/assets/img/nekko-os-vendas.webp" width="1216" height="760" alt="Tela de Vendas do NEKKO OS" loading="lazy" decoding="async">
+            <span class="callout r" style="--x:36.18%;--y:21.18%;--d:.5s" aria-hidden="true">Acompanhe as vendas do dia</span>
+            <span class="callout r" style="--x:77.3%;--y:68.68%;--d:.85s" aria-hidden="true">Vários itens por venda</span>
+            <p class="media-empty" hidden>Captura em breve</p>
+          </div>
         </div>
         <figcaption>Registre uma venda com vários itens e acompanhe o total da operação.</figcaption>
       </figure>
       <figure class="tool-panel" role="tabpanel" id="panel-ceo" aria-labelledby="tab-ceo" tabindex="0" hidden>
-        <div class="media-frame">
-          <img data-src="/assets/img/nekko-os-notebook.png" alt="Tela de Modo CEO do NEKKO OS" loading="lazy" decoding="async">
-          <p class="media-empty" hidden>Captura em breve</p>
+        <div class="window">
+          <div class="window-bar">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="window-title">NEKKO OS · Modo CEO</span>
+            <button type="button" class="expand" data-expand aria-label="Ver Modo CEO em tela cheia"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span>Tela cheia</span></button>
+          </div>
+          <div class="media-frame">
+            <img data-src="/assets/img/nekko-os-ceo.webp" width="1544" height="965" alt="Tela de Modo CEO do NEKKO OS" loading="lazy" decoding="async">
+            <span class="callout t" style="--x:48.7%;--y:71.71%;--d:.5s" aria-hidden="true">Desempenho anual</span>
+            <span class="callout r" style="--x:81.61%;--y:73.78%;--d:.85s" aria-hidden="true">Lucro do mês</span>
+            <p class="media-empty" hidden>Captura em breve</p>
+          </div>
         </div>
         <figcaption>Acompanhe os indicadores da empresa e a operação das filiais em um só lugar.</figcaption>
       </figure>
+      <div class="showcase-cta">
+        <a class="button" href="/pages/login/register.html">Criar conta</a>
+        <a class="secondary" href="#planos">Comparar planos ↓</a>
+      </div>
     </section>
 
     <section class="shell about" id="sobre" aria-labelledby="about-title">
@@ -110,6 +154,18 @@
     </section>
   </main>
   <footer class="shell footer"><span>NEKKO OS</span><a href="/pages/login/login.html">Entrar no sistema</a></footer>
+  <dialog class="lightbox" id="lightbox" aria-labelledby="lb-title">
+    <div class="lb-top">
+      <p id="lb-title"></p>
+      <button type="button" class="lb-close" aria-label="Fechar">×</button>
+    </div>
+    <div class="lb-stage">
+      <button type="button" class="lb-nav prev" aria-label="Tela anterior">‹</button>
+      <img id="lb-img" alt="">
+      <button type="button" class="lb-nav next" aria-label="Próxima tela">›</button>
+    </div>
+    <p id="lb-caption"></p>
+  </dialog>
   <dialog class="plan-dialog" id="plan-dialog" aria-labelledby="plan-dialog-title">
     <form method="dialog" class="dialog-close">
       <button type="submit" aria-label="Fechar">×</button>
