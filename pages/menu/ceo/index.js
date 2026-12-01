@@ -30,6 +30,12 @@ const MODULES = [
         href: "../../service-orders/create.html"
     },
     {
+        title: "Orçamentos",
+        description: "Solicitações recebidas das lojas",
+        icon: "messages-square",
+        href: "../../quotes/index.html"
+    },
+    {
         title: "OS Clientes",
         description: "Consultar ordens de serviço de clientes",
         icon: "clipboard-list",
