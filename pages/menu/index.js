@@ -132,6 +132,15 @@ document.addEventListener("DOMContentLoaded", async () => {
             },
 
             {
+                title: "Orçamentos",
+                description: "Solicitações enviadas pelo link da loja",
+                icon: "messages-square",
+                href: "../quotes/index.html",
+                permission: "os.create",
+                roles: [Roles.CEO, Roles.MANAGER, Roles.EMPLOYEE, Roles.TECHNICIAN]
+            },
+
+            {
                 title: "OS Clientes",
                 description: "Consultar ordens de serviço de clientes",
                 icon: "clipboard-list",
