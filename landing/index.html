@@ -6,8 +6,17 @@
   <meta name="description" content="Organize ordens de serviço, estoque, vendas e filiais com o NEKKO OS.">
   <title>NEKKO OS | Gestão para assistências técnicas</title>
   <link rel="icon" href="/assets/img/nekko-os-icon.png">
-  <link rel="stylesheet" href="./landing.css">
-  <script src="./landing.js" defer></script>
+  <link rel="stylesheet" href="/landing/landing.css">
+  <script src="/landing/landing.js" defer></script>
+  <script>
+    const query = new URLSearchParams(location.search);
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    if (query.has("subscription_return")) {
+        location.replace("/pages/settings/index.html" + location.search + location.hash);
+    } else if (query.has("code") || query.has("error") || fragment.has("access_token") || fragment.has("error")) {
+        location.replace("/pages/login/login.html" + location.search + location.hash);
+    }
+  </script>
 </head>
 <body>
   <div class="ambient" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
