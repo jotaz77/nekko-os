@@ -25,23 +25,30 @@ if (!token || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(token)) {
         event.preventDefault();
         if (button.disabled) return;
         const values = new FormData(form);
-        const cpf = values.get("cpf").replace(/\D/g, "");
-        const phone = values.get("phone").replace(/\D/g, "");
-        if (cpf.length !== 11 || ![10, 11].includes(phone.length)) {
-            registrationStatus.textContent = "Informe o CPF completo e o telefone com DDD.";
+        const field = name => values.get(name).trim();
+        const digits = name => field(name).replace(/\D/g, "");
+        const customer = {
+            name: field("name"), cpf: digits("cpf"), phone: digits("phone"), cep: digits("cep"),
+            address: field("address"), number: field("number"), neighborhood: field("neighborhood"),
+            city: field("city"), state: field("state").toUpperCase(), complement: field("complement")
+        };
+        if (customer.cpf.length !== 11 || ![10, 11].includes(customer.phone.length) || customer.cep.length !== 8) {
+            registrationStatus.textContent = "Confira o CPF, o CEP e o telefone com DDD.";
             return;
         }
 
         button.disabled = true;
-        registrationStatus.textContent = "Enviando cadastro…";
+        registrationStatus.textContent = "Enviando solicitação…";
         try {
-            const { error } = await client.rpc("submit_customer_registration", {
-                p_token: token, p_name: values.get("name"), p_cpf: cpf, p_phone: phone
+            const { error } = await client.rpc("submit_customer_quote", {
+                p_token: token, p_customer: customer,
+                p_equipment: { type: field("type"), brand: field("brand"), model: field("model") },
+                p_issue: field("issue")
             });
             if (error) throw error;
             form.reset();
             form.hidden = true;
-            registrationStatus.textContent = "Cadastro recebido. Obrigado!";
+            registrationStatus.textContent = "Solicitação enviada. A loja entrará em contato para combinar o orçamento.";
         } catch {
             registrationStatus.textContent = "Não foi possível enviar. Confira os dados e tente novamente em alguns segundos.";
         } finally {
