@@ -3,24 +3,25 @@ body { margin:0; min-height:100vh; font:1rem system-ui,sans-serif; background:ra
 main { width:min(68rem,calc(100% - 2rem)); margin:clamp(1.5rem,5vw,4rem) auto; }
 a { color:var(--app-accent,#8adeaf); }
 #back { font-size:.875rem; text-decoration:none; }
-.quote-intro { display:flex; gap:1rem; align-items:center; padding:clamp(1.2rem,4vw,2rem); margin:1rem 0; border-radius:1.5rem; border:1px solid var(--app-line,#315441); background:var(--app-tint,#14241b); }
+.quote-intro { display:flex; gap:1rem; align-items:center; padding:clamp(1.2rem,4vw,2rem); margin:1rem 0; border-radius:1.5rem; border:1px solid var(--app-line,#345344); background:var(--app-tint,#14241b); }
 .company-brand {
   width:3.25rem;
   height:3.25rem;
   flex:none;
   display:grid;
   place-items:center;
-  border:1px solid var(--app-line,#375c47);
   border-radius:.85rem;
-  background:var(--app-paper,#12251a);
+  overflow:hidden;
+  background:var(--app-tint,#12251a);
   color:var(--app-accent,#9ce2b6);
 }
-.company-brand img { width:2.5rem; height:2.5rem; object-fit:contain; }
+.company-brand:has(img:not([hidden])) { background:transparent; }
+.company-brand img { width:100%; height:100%; object-fit:contain; border-radius:inherit; }
 h1 { margin:0; font-size:clamp(2rem,5vw,3rem); letter-spacing:-.045em; }
 p, dt { color:var(--app-muted,#a7bcb0); }
 .quote-intro p { margin:.25rem 0 0; }
 #quotes { display:grid; gap:1rem; }
-article, dialog { border:1px solid var(--app-line,#2b3b32); background:var(--app-paper,#141d18); color:inherit; border-radius:1.25rem; padding:clamp(1rem,3vw,1.5rem); }
+article, dialog { border:1px solid var(--app-line,#304239); background:var(--app-paper,#141d18); color:inherit; border-radius:1.25rem; padding:clamp(1rem,3vw,1.5rem); }
 article header, .actions { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; }
 article header { justify-content:space-between; }
 article h2, dialog h2 { margin:0; overflow-wrap:anywhere; }
