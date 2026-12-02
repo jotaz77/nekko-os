@@ -136,6 +136,10 @@ const lightbox = document.querySelector("#lightbox");
 const lbImage = document.querySelector("#lb-img");
 const lbTitle = document.querySelector("#lb-title");
 const lbCaption = document.querySelector("#lb-caption");
+const lbVideo = document.querySelector("#lb-video");
+const lbCounter = document.querySelector("#lb-counter");
+const openDemo = document.querySelector("#open-demo");
+let showingVideo = false;
 let lbIndex = 0;
 
 function lightboxShow(index) {
@@ -146,9 +150,24 @@ function lightboxShow(index) {
     lbImage.alt = image.alt;
     lbTitle.textContent = tabs[lbIndex].textContent;
     lbCaption.textContent = panels[lbIndex].querySelector("figcaption").textContent;
+    lbCounter.textContent = `${lbIndex + 1} / ${tabs.length}`;
 }
 
 if (lightbox && typeof lightbox.showModal === "function") {
+    video.addEventListener("loadedmetadata", () => { openDemo.hidden = false; }, { once: true });
+    openDemo.addEventListener("click", () => {
+        showingVideo = true;
+        lightbox.classList.add("video-mode");
+        lbImage.hidden = true;
+        lbVideo.hidden = false;
+        lbTitle.textContent = "Vídeo de demonstração";
+        lbCaption.textContent = "Veja o NEKKO OS em ação.";
+        lbCounter.textContent = "";
+        lbVideo.src = demoUrl;
+        lightbox.showModal();
+        video.pause();
+        lbVideo.play().catch(() => {});
+    });
     const open = () => {
         autoStopped = true;
         stopProgress();
@@ -166,10 +185,24 @@ if (lightbox && typeof lightbox.showModal === "function") {
         if (event.target === lightbox || event.target.classList.contains("lb-stage")) lightbox.close();
     });
     lightbox.addEventListener("keydown", event => {
+        if (showingVideo) return;
         if (event.key === "ArrowLeft") lightboxShow(lbIndex - 1);
         if (event.key === "ArrowRight") lightboxShow(lbIndex + 1);
     });
-    lightbox.addEventListener("close", () => activateTab(lbIndex));
+    lightbox.addEventListener("close", () => {
+        if (!showingVideo) {
+            activateTab(lbIndex);
+            return;
+        }
+        showingVideo = false;
+        lbVideo.pause();
+        lbVideo.removeAttribute("src");
+        lbVideo.load();
+        lbVideo.hidden = true;
+        lbImage.hidden = false;
+        lightbox.classList.remove("video-mode");
+        video.play().catch(() => {});
+    });
 } else {
     document.querySelectorAll("[data-expand]").forEach(button => { button.hidden = true; });
 }
@@ -183,3 +216,89 @@ if (planDialog && typeof planDialog.showModal === "function") {
         });
     });
 }
+
+const reviewExamples = [
+    "Ficou muito mais fácil saber em que etapa está cada aparelho.",
+    "Agora dá para consultar o histórico antes de responder ao cliente.",
+    "O estoque junto das ordens de serviço ajuda na hora de separar peças.",
+    "A equipe nova consegue entender o fluxo de atendimento bem rápido.",
+    "O painel deixa claro o que foi entregue e o que ainda precisa de atenção.",
+    "A ordem de serviço reúne o defeito e os dados do aparelho no mesmo lugar.",
+    "A visão por loja facilita comparar o movimento das duas unidades.",
+    "É prático encontrar uma OS pelo cliente na hora que ele liga.",
+    "A impressão da ordem ajuda a revisar o que combinamos no balcão.",
+    "Faz diferença ter o histórico dos consertos que o aparelho já passou.",
+    "A lista de ordens abertas facilita organizar as prioridades da semana.",
+    "As permissões ajudam cada pessoa a focar no próprio trabalho.",
+    "O painel de vendas dá uma visão rápida do movimento do dia.",
+    "Fica mais simples acompanhar quais aparelhos já estão prontos.",
+    "O cadastro de clientes poupa tempo quando alguém volta à loja.",
+    "Registrar o defeito na entrada ajuda muito na hora de repassar ao técnico.",
+    "Acompanhamos as filiais pelo painel mesmo sem estar no balcão.",
+    "O estoque avisa quando uma peça precisa de reposição.",
+    "A tela de ordens facilita encontrar os atendimentos pendentes.",
+    "O histórico de vendas ajuda a conferir o fechamento da loja.",
+    "Nos atendimentos mais corridos, ter os dados juntos faz diferença.",
+    "Separar as ordens por status deixa a fila de trabalho mais clara.",
+    "O menu de loja facilita achar as ferramentas que uso todo dia.",
+    "Fica mais rápido conferir o que entrou e o que saiu durante a semana.",
+    "O recibo de garantia deixa mais claro o serviço que foi feito.",
+    "Consigo abrir o painel no celular para conferir o andamento das ordens.",
+    "As informações do aparelho e do cliente ficam fáceis de localizar."
+];
+
+const track = document.querySelector("#review-track");
+const reviewControls = document.querySelector(".review-controls");
+const pauseReviews = reviewControls.querySelector('[data-review="pause"]');
+const cards = reviewExamples.map(example => {
+    const card = document.createElement("li");
+    const sample = document.createElement("span");
+    const comment = document.createElement("p");
+    sample.textContent = "Exemplo ilustrativo";
+    comment.textContent = example;
+    card.append(sample, comment);
+    return card;
+});
+track.append(...cards);
+reviewControls.hidden = false;
+
+let reviewPaused = false;
+let reviewsVisible = false;
+let reviewTimer;
+function shiftReviews(direction) {
+    const max = track.scrollWidth - track.clientWidth;
+    const here = track.scrollLeft;
+    const step = cards[1].offsetLeft - cards[0].offsetLeft;
+    const next = direction > 0 && here >= max - 2 ? 0
+        : direction < 0 && here <= 2 ? max
+        : here + direction * step;
+    track.scrollTo({ left: next, behavior: reduceMotion.matches ? "auto" : "smooth" });
+}
+function scheduleReviews() {
+    clearInterval(reviewTimer);
+    if (!reviewsVisible || reviewPaused || reduceMotion.matches || document.hidden) return;
+    reviewTimer = setInterval(() => {
+        if (!track.matches(":hover, :focus-within")) shiftReviews(1);
+    }, 4200);
+}
+reviewControls.querySelector('[data-review="prev"]').addEventListener("click", () => shiftReviews(-1));
+reviewControls.querySelector('[data-review="next"]').addEventListener("click", () => shiftReviews(1));
+pauseReviews.addEventListener("click", () => {
+    reviewPaused = !reviewPaused;
+    pauseReviews.textContent = reviewPaused ? "Retomar" : "Pausar";
+    scheduleReviews();
+});
+if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => {
+        reviewsVisible = entry.isIntersecting;
+        scheduleReviews();
+    }).observe(track);
+} else {
+    pauseReviews.hidden = true;
+}
+document.addEventListener("visibilitychange", scheduleReviews);
+reduceMotion.addEventListener("change", () => {
+    pauseReviews.hidden = reduceMotion.matches || !("IntersectionObserver" in window);
+    scheduleReviews();
+});
+if (reduceMotion.matches) pauseReviews.hidden = true;
