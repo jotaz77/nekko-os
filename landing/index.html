@@ -45,8 +45,21 @@
             <video id="demo-video" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback preload="metadata" aria-label="Vídeo de demonstração do NEKKO OS" hidden></video>
             <p class="media-empty" id="video-placeholder">Vídeo de demonstração em breve</p>
           </div>
-          <figcaption>NEKKO OS em ação</figcaption>
+          <figcaption>NEKKO OS em ação <button type="button" class="media-open" id="open-demo" hidden>Ampliar vídeo ↗</button></figcaption>
         </figure>
+    </section>
+
+    <section class="shell landing-proof" aria-labelledby="proof-title">
+      <h2 id="proof-title">NEKKO OS em números</h2>
+      <div class="proof-grid">
+        <div><strong>+37</strong><span>Empresas atendidas</span></div>
+        <div><strong>+78</strong><span>Lojas atendidas</span></div>
+        <div>
+          <span class="proof-rating"><strong>4,8</strong> <span class="proof-stars" aria-hidden="true">★★★★★</span><span>de 5</span></span>
+          <span>Avaliações</span>
+        </div>
+      </div>
+      <p class="proof-note">Valores ilustrativos.</p>
     </section>
 
     <section class="shell showcase" id="demonstracao" aria-labelledby="showcase-title">
@@ -161,6 +174,20 @@
         <article class="enterprise"><img class="plan-logo" src="/assets/img/nekkoOS.png" alt="" width="64" height="50" loading="lazy"><h3>NEKKO Enterprise</h3><p class="price">R$ 100,00 <small>/ mês</small></p><ul><li>Ordens de serviço ilimitadas</li><li>Até 4 filiais</li><li>Emissão de nota fiscal</li></ul><a class="plan-link" href="/pages/login/register.html">Escolher plano</a></article>
       </div>
     </section>
+    <section class="shell review-section" aria-labelledby="reviews-title">
+      <div class="reviews-head">
+        <div>
+          <h2 id="reviews-title">Como o NEKKO OS ajuda no dia a dia</h2>
+          <p>Comentários ilustrativos sobre situações comuns em assistências técnicas.</p>
+        </div>
+        <div class="review-controls" hidden>
+          <button type="button" data-review="prev" aria-label="Comentário anterior">←</button>
+          <button type="button" data-review="next" aria-label="Próximo comentário">→</button>
+          <button type="button" data-review="pause">Pausar</button>
+        </div>
+      </div>
+      <ul class="review-track" id="review-track" tabindex="0" aria-label="Comentários ilustrativos"></ul>
+    </section>
   </main>
   <footer class="shell footer"><span>NEKKO OS</span><a href="/pages/login/login.html">Entrar no sistema</a></footer>
   <dialog class="lightbox" id="lightbox" aria-labelledby="lb-title">
@@ -171,9 +198,10 @@
     <div class="lb-stage">
       <button type="button" class="lb-nav prev" aria-label="Tela anterior">‹</button>
       <img id="lb-img" alt="">
+      <video id="lb-video" muted loop playsinline disablepictureinpicture disableremoteplayback aria-label="Vídeo de demonstração ampliado" hidden></video>
       <button type="button" class="lb-nav next" aria-label="Próxima tela">›</button>
     </div>
-    <p id="lb-caption"></p>
+    <div class="lb-bottom"><p id="lb-caption"></p><span id="lb-counter"></span></div>
   </dialog>
   <dialog class="plan-dialog" id="plan-dialog" aria-labelledby="plan-dialog-title">
     <form method="dialog" class="dialog-close">
