@@ -21,6 +21,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             location.href = "../login/login.html";
             return;
         }
+        showCompanyLogo(document.getElementById("company-brand"), context.company.logo_url);
         if (context.role === Roles.CEO) document.getElementById("back").href = "../menu/ceo/index.html";
         if (context.membership.role !== Roles.CEO && !context.permissions.includes("os.create")) {
             status.textContent = "Seu perfil precisa da permissão de criar ordens de serviço.";
