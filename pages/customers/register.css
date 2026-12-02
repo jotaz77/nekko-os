@@ -3,7 +3,18 @@
 body { margin:0; min-height:100vh; background:radial-gradient(ellipse at top,#1b3226,transparent 42rem); padding:clamp(1rem,5vw,3.5rem) 1rem; }
 main { width:min(100%,46rem); margin:auto; }
 header { display:flex; align-items:center; gap:1rem; padding:clamp(1rem,4vw,1.75rem); border:1px solid #2f5943; border-radius:1.5rem; background:#16291f; margin-bottom:1.15rem; }
-header img { object-fit:contain; }
+.company-brand {
+  width:3.25rem;
+  height:3.25rem;
+  flex:none;
+  display:grid;
+  place-items:center;
+  border:1px solid var(--app-line,#375c47);
+  border-radius:.85rem;
+  background:var(--app-paper,#12251a);
+  color:var(--app-accent,#9ce2b6);
+}
+.company-brand img { width:2.5rem; height:2.5rem; object-fit:contain; }
 h1 { font-size:clamp(1.6rem,5vw,2.65rem); margin:0; letter-spacing:-.04em; overflow-wrap:anywhere; }
 p, small { color:#b4cbbb; line-height:1.5; }
 header p { margin:.35rem 0 0; }
