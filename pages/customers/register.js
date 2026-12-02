@@ -65,6 +65,7 @@ if (!token || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(token)) {
             registrationStatus.textContent = "Link indisponível. Peça um novo link à loja.";
             return;
         }
+        showCompanyLogo(document.getElementById("company-brand"), data.company_logo_url);
         document.getElementById("registration-location").textContent = `${data.company_name} · ${data.store_name}`;
         registrationStatus.textContent = "";
         form.hidden = false;
