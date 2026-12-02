@@ -3,6 +3,55 @@ const form = document.querySelector("form");
 const registrationStatus = document.getElementById("registration-status");
 const button = form.querySelector("button");
 
+const cepInput = form.elements.cep;
+const cepStatus = document.getElementById("cep-status");
+const viaCepFields = { address: "logradouro", neighborhood: "bairro", city: "localidade", state: "uf" };
+const filledByCep = new Map();
+let lookup;
+
+cepInput.addEventListener("input", async () => {
+    const cep = cepInput.value.replace(/\D/g, "").slice(0, 8);
+    cepInput.value = cep.replace(/^(\d{5})(\d)/, "$1-$2");
+    if (lookup?.cep === cep) return;
+    lookup?.controller.abort();
+    lookup = null;
+
+    for (const [field, value] of filledByCep) {
+        if (form.elements[field].value === value) form.elements[field].value = "";
+    }
+    filledByCep.clear();
+    cepStatus.textContent = "";
+    if (cep.length !== 8) return;
+
+    const controller = new AbortController();
+    lookup = { cep, controller };
+    const previous = Object.fromEntries(Object.keys(viaCepFields).map(field => [field, form.elements[field].value]));
+    cepStatus.textContent = "Consultando CEP…";
+    try {
+        const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`, { signal: controller.signal });
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        if (data.erro) {
+            cepStatus.textContent = "CEP não encontrado. Confira o número ou preencha o endereço manualmente.";
+            return;
+        }
+
+        for (const [field, key] of Object.entries(viaCepFields)) {
+            const input = form.elements[field];
+            if (data[key] && input.value === previous[field]) {
+                input.value = data[key];
+                filledByCep.set(field, input.value);
+            }
+        }
+        cepStatus.textContent = "Confira o endereço e informe o número. Complete os campos que faltarem.";
+    } catch {
+        if (controller.signal.aborted) return;
+        lookup = null;
+        cepStatus.textContent = "Consulta indisponível. Você pode preencher o endereço manualmente.";
+    }
+});
+
 if (!token || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(token)) {
     registrationStatus.textContent = "Link de cadastro inválido.";
 } else {
