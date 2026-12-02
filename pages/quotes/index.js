@@ -1,6 +1,10 @@
 document.addEventListener("DOMContentLoaded", async () => {
     const status = document.getElementById("status");
     const list = document.getElementById("quotes");
+    const dialog = document.getElementById("delete-dialog");
+    const confirmDelete = document.getElementById("confirm-delete");
+    const deleteError = document.getElementById("delete-error");
+    let pendingDelete;
     const more = document.getElementById("more");
     let offset = 0;
     const pageSize = 30;
@@ -23,6 +27,25 @@ document.addEventListener("DOMContentLoaded", async () => {
             return;
         }
 
+        confirmDelete.addEventListener("click", async () => {
+            const { quote, article } = pendingDelete;
+            confirmDelete.disabled = true;
+            try {
+                const { error } = await supabaseClient.rpc("archive_customer_quote", { p_quote_id: quote.id });
+                if (error) throw error;
+                dialog.close();
+                article.remove();
+                offset = Math.max(0, offset - 1);
+                if (!list.childElementCount && !more.hidden) await load();
+                if (!list.childElementCount && more.hidden) status.textContent = "Nenhum orçamento recebido.";
+                document.querySelector("h1").focus();
+            } catch {
+                deleteError.textContent = "Não foi possível excluir o orçamento. Tente novamente.";
+            } finally {
+                confirmDelete.disabled = false;
+            }
+        });
+
         async function load() {
             more.disabled = true;
             try {
@@ -40,7 +63,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                     const article = element("article");
                     const header = element("header");
                     const badge = element("span", quote.converted_at ? "Transferido para OS" : "Orçamento");
-                    badge.className = "status";
+                    badge.className = quote.converted_at ? "status status-converted" : "status";
                     header.append(element("h2", customer.name), badge);
                     article.append(header, element("p", [quote.stores?.name,
                         new Date(quote.created_at).toLocaleString("pt-BR")].filter(Boolean).join(" · ")));
@@ -70,6 +93,19 @@ document.addEventListener("DOMContentLoaded", async () => {
                         transfer.href = `../service-orders/create.html?quote=${encodeURIComponent(quote.id)}`;
                         actions.append(transfer);
                     }
+                    const remove = element("button", "Excluir orçamento");
+                    remove.type = "button";
+                    remove.className = "remove-quote";
+                    remove.addEventListener("click", () => {
+                        if (more.disabled) return;
+                        pendingDelete = { quote, article };
+                        deleteError.textContent = "";
+                        document.getElementById("delete-description").textContent = quote.converted_at
+                            ? `Remover o orçamento de ${customer.name} da lista? A OS vinculada será preservada.`
+                            : `Remover o orçamento de ${customer.name} da lista?`;
+                        dialog.showModal();
+                    });
+                    actions.append(remove);
                     article.append(info, actions);
                     list.append(article);
                 }
@@ -84,6 +120,12 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
         }
 
+        dialog.addEventListener("cancel", event => {
+            if (confirmDelete.disabled) event.preventDefault();
+        });
+        document.getElementById("cancel-delete").addEventListener("click", () => {
+            if (!confirmDelete.disabled) dialog.close();
+        });
         more.addEventListener("click", load);
         await load();
     } catch (error) {
