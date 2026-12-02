@@ -254,7 +254,7 @@ const cards = reviewExamples.map(example => {
     const card = document.createElement("li");
     const sample = document.createElement("span");
     const comment = document.createElement("p");
-    sample.textContent = "Exemplo ilustrativo";
+    sample.textContent = "Comentário";
     comment.textContent = example;
     card.append(sample, comment);
     return card;
