@@ -2,29 +2,30 @@
 :root { color-scheme:dark; font:16px system-ui,sans-serif; color:#eef7f0; background:#0a100c; }
 body { margin:0; min-height:100vh; background:radial-gradient(ellipse at top,#1b3226,transparent 42rem); padding:clamp(1rem,5vw,3.5rem) 1rem; }
 main { width:min(100%,46rem); margin:auto; }
-header { display:flex; align-items:center; gap:1rem; padding:clamp(1rem,4vw,1.75rem); border:1px solid #2f5943; border-radius:1.5rem; background:#16291f; margin-bottom:1.15rem; }
+header { display:flex; align-items:center; gap:1rem; padding:clamp(1rem,4vw,1.75rem); border:1px solid #345344; border-radius:1.5rem; background:#16291f; margin-bottom:1.15rem; }
 .company-brand {
   width:3.25rem;
   height:3.25rem;
   flex:none;
   display:grid;
   place-items:center;
-  border:1px solid var(--app-line,#375c47);
   border-radius:.85rem;
-  background:var(--app-paper,#12251a);
+  overflow:hidden;
+  background:var(--app-tint,#12251a);
   color:var(--app-accent,#9ce2b6);
 }
-.company-brand img { width:2.5rem; height:2.5rem; object-fit:contain; }
+.company-brand:has(img:not([hidden])) { background:transparent; }
+.company-brand img { width:100%; height:100%; object-fit:contain; border-radius:inherit; }
 h1 { font-size:clamp(1.6rem,5vw,2.65rem); margin:0; letter-spacing:-.04em; overflow-wrap:anywhere; }
 p, small { color:#b4cbbb; line-height:1.5; }
 header p { margin:.35rem 0 0; }
 form, .fields, label { display:grid; gap:.85rem; }
-fieldset { min-inline-size:0; margin:0; border:1px solid #31473a; border-radius:1rem; padding:clamp(.85rem,3vw,1.35rem); background:#131e17; }
+fieldset { min-inline-size:0; margin:0; border:1px solid #2c4135; border-radius:1rem; padding:clamp(.85rem,3vw,1.35rem); background:#131e17; }
 legend { padding:0 .5rem; color:#a0e5bb; font-weight:700; }
 .fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .wide { grid-column:1/-1; }
 label { gap:.4rem; font-size:.9rem; font-weight:600; }
-input, select, textarea, button { width:100%; font:inherit; padding:.7rem .8rem; border:1px solid #405b4a; border-radius:.65rem; }
+input, select, textarea, button { width:100%; font:inherit; padding:.7rem .8rem; border:1px solid #384f41; border-radius:.65rem; }
 input, select, textarea { background:#0c1510; color:#eef7f0; }
 textarea { resize:vertical; }
 :focus-visible { outline:2px solid #8de2ac; outline-offset:2px; }
