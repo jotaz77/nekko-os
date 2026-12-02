@@ -9,12 +9,19 @@
     <link rel="stylesheet" href="./register.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="../../assets/js/config.js" defer></script>
+    <script src="../../assets/js/company-brand.js" defer></script>
     <script src="./register.js" defer></script>
 </head>
 <body>
     <main>
         <header>
-            <img src="../../assets/img/nekkoOS.png" width="52" height="52" alt="NEKKO OS">
+            <span id="company-brand" class="company-brand" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="5" y="3" width="14" height="18" rx="2"/>
+                    <path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1m-4 6v-3h2v3"/>
+                </svg>
+                <img alt="" width="40" height="40" referrerpolicy="no-referrer" hidden>
+            </span>
             <div><h1>Solicitar orçamento</h1><p id="registration-location"></p></div>
         </header>
         <form hidden>
