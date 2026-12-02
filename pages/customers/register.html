@@ -6,41 +6,34 @@
     <meta name="robots" content="noindex">
     <meta name="referrer" content="no-referrer">
     <title>Solicitar orçamento • NEKKO OS</title>
-    <style>
-        :root { color-scheme: dark; font: 16px system-ui; background: #0d120f; color: #f1f7f3; }
-        body { margin: 0; padding: 2rem 1rem; }
-        main { max-width: 30rem; margin: 6vh auto; padding: clamp(1rem, 5vw, 2rem); background: #151c17; border: 1px solid #344439; border-radius: 1rem; }
-        h1 { margin-top: 0; }
-        form, label { display: grid; gap: .5rem; }
-        form { gap: 1rem; }
-        input, select, textarea, button { font: inherit; border: 1px solid #526359; border-radius: .5rem; padding: .75rem; }
-        button { background: #68cf93; color: #102419; font-weight: 700; cursor: pointer; }
-        button:disabled { opacity: .65; cursor: wait; }
-        p { color: #bccac0; line-height: 1.5; }
-        [hidden] { display: none !important; }
-    </style>
+    <link rel="stylesheet" href="./register.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="../../assets/js/config.js" defer></script>
     <script src="./register.js" defer></script>
 </head>
 <body>
     <main>
-        <h1>Solicitar orçamento</h1>
-        <p id="registration-location"></p>
+        <header>
+            <img src="../../assets/img/nekkoOS.png" width="52" height="52" alt="NEKKO OS">
+            <div><h1>Solicitar orçamento</h1><p id="registration-location"></p></div>
+        </header>
         <form hidden>
-            <h2>Seus dados</h2>
-            <label>Nome completo <input name="name" autocomplete="name" minlength="2" maxlength="120" required></label>
+            <fieldset><legend>Seus dados</legend><div class="fields">
+            <label class="wide">Nome completo <input name="name" autocomplete="name" minlength="2" maxlength="120" required></label>
             <label>CPF <input name="cpf" inputmode="numeric" maxlength="14" required></label>
             <label>Telefone ou WhatsApp <input name="phone" type="tel" autocomplete="tel-national" maxlength="16" required></label>
-            <label>CEP <input name="cep" inputmode="numeric" autocomplete="postal-code" maxlength="9" required></label>
+            </div></fieldset>
+            <fieldset><legend>Endereço</legend><div class="fields">
+            <label class="wide">CEP <input name="cep" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000" aria-describedby="cep-status" required><small id="cep-status" role="status"></small></label>
             <label>Rua <input name="address" maxlength="180" required></label>
             <label>Número <input name="number" maxlength="30" required></label>
             <label>Bairro <input name="neighborhood" maxlength="100" required></label>
             <label>Cidade <input name="city" autocomplete="address-level2" maxlength="100" required></label>
             <label>UF <input name="state" autocomplete="address-level1" maxlength="2" pattern="[A-Za-z]{2}" required></label>
             <label>Complemento <input name="complement" maxlength="120"></label>
-            <h2>Equipamento e defeito</h2>
-            <label>Tipo
+            </div></fieldset>
+            <fieldset><legend>Equipamento e defeito</legend><div class="fields">
+            <label class="wide">Tipo
                 <select name="type" required>
                     <option value="">Selecione</option>
                     <option>Smartphone</option><option>Notebook</option><option>Tablet</option>
@@ -49,7 +42,8 @@
             </label>
             <label>Marca <input name="brand" maxlength="60" required></label>
             <label>Modelo <input name="model" maxlength="80" required></label>
-            <label>Descreva o defeito <textarea name="issue" rows="4" minlength="3" maxlength="2000" required></textarea></label>
+            <label class="wide">Descreva o defeito <textarea name="issue" rows="4" minlength="3" maxlength="2000" required></textarea></label>
+            </div></fieldset>
             <button type="submit">Enviar solicitação</button>
         </form>
         <p id="registration-status" role="status">Verificando o link…</p>
