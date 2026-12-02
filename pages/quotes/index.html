@@ -13,7 +13,13 @@
 <main>
     <a id="back" href="../menu/index.html">← Voltar ao menu</a>
     <section class="quote-intro" aria-labelledby="title">
-        <img src="../../assets/img/nekkoOS.png" alt="NEKKO OS" width="48" height="48">
+        <span id="company-brand" class="company-brand" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="5" y="3" width="14" height="18" rx="2"/>
+                    <path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1m-4 6v-3h2v3"/>
+                </svg>
+                <img alt="" width="40" height="40" referrerpolicy="no-referrer" hidden>
+            </span>
         <div><h1 id="title" tabindex="-1">Orçamentos</h1><p>Solicitações recebidas pelo link da loja.</p></div>
     </section>
     <p id="status" role="status">Carregando…</p>
@@ -36,6 +42,7 @@
 <script src="../../assets/js/api.js"></script>
 <script src="../../assets/js/roles.js"></script>
 <script src="../../assets/js/bootstrap.js"></script>
+<script src="../../assets/js/company-brand.js"></script>
 <script src="./index.js"></script>
 </body>
 </html>
