@@ -62,6 +62,7 @@ function loadImage(index) {
 }
 
 function activateTab(index, moveFocus = false) {
+    resetTilt();
     current = index;
     tabs.forEach((tab, position) => {
         const selected = position === index;
@@ -115,21 +116,52 @@ showcase.addEventListener("pointerleave", () => { paused = false; scheduleAuto()
 showcase.addEventListener("focusin", () => { paused = true; scheduleAuto(); });
 showcase.addEventListener("focusout", () => { paused = false; scheduleAuto(); });
 
-/* Inclinação sutil da janela, só em telas com mouse */
-if (window.matchMedia("(hover: hover) and (pointer: fine)").matches && !reduceMotion.matches) {
-    showcase.addEventListener("pointermove", event => {
-        const windowEl = event.target.closest(".window");
-        if (!windowEl) return;
-        const box = windowEl.getBoundingClientRect();
-        const x = (event.clientX - box.left) / box.width - 0.5;
-        const y = (event.clientY - box.top) / box.height - 0.5;
-        windowEl.style.transform = `perspective(1600px) rotateX(${(-y * 2.4).toFixed(2)}deg) rotateY(${(x * 3).toFixed(2)}deg)`;
-    });
-    showcase.addEventListener("pointerout", event => {
-        const windowEl = event.target.closest(".window");
-        if (windowEl && !windowEl.contains(event.relatedTarget)) windowEl.style.transform = "";
-    });
+/* Inclinação da galeria pelo mouse */
+const tiltPointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+let activeTilt = null;
+
+function resetTilt() {
+    if (!activeTilt) return;
+    cancelAnimationFrame(activeTilt.frame);
+    activeTilt.element.classList.remove("is-tilting");
+    activeTilt.element.style.removeProperty("transform");
+    activeTilt = null;
 }
+
+panels.forEach(panel => {
+    const element = panel.querySelector(".window");
+    if (!element) return;
+
+    panel.addEventListener("pointermove", event => {
+        if (event.pointerType !== "mouse" || !tiltPointer.matches || reduceMotion.matches) return;
+        if (!activeTilt || activeTilt.element !== element) {
+            if (!element.contains(event.target)) return;
+            resetTilt();
+            const box = element.getBoundingClientRect();
+            if (!box.width || !box.height) return;
+            activeTilt = { element, box, frame: 0 };
+            element.classList.add("is-tilting");
+        }
+
+        const tilt = activeTilt;
+        tilt.x = event.clientX;
+        tilt.y = event.clientY;
+        if (tilt.frame) return;
+        tilt.frame = requestAnimationFrame(() => {
+            tilt.frame = 0;
+            const { box, x, y } = tilt;
+            const horizontal = Math.max(-1, Math.min(1, 2 * (x - box.left) / box.width - 1));
+            const vertical = Math.max(-1, Math.min(1, 2 * (y - box.top) / box.height - 1));
+            element.style.transform = `perspective(1400px) rotateX(${-vertical * 3.5}deg) rotateY(${horizontal * 4.5}deg)`;
+        });
+    }, { passive: true });
+    panel.addEventListener("pointerleave", resetTilt);
+    panel.addEventListener("pointercancel", resetTilt);
+});
+window.addEventListener("resize", resetTilt);
+window.addEventListener("scroll", resetTilt, { passive: true });
+tiltPointer.addEventListener("change", resetTilt);
+reduceMotion.addEventListener("change", resetTilt);
 
 /* Visualização em tela cheia */
 const lightbox = document.querySelector("#lightbox");
@@ -171,6 +203,7 @@ if (lightbox && typeof lightbox.showModal === "function") {
     const open = () => {
         autoStopped = true;
         stopProgress();
+        resetTilt();
         lightboxShow(current);
         lightbox.showModal();
     };
