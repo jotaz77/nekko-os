@@ -183,7 +183,12 @@ body{position:relative;isolation:isolate}
 .tool-panel{margin:.5rem 0 0;animation:panel-in .6s cubic-bezier(.2,.7,.2,1) both}
 .tool-panel figcaption{margin-top:1.1rem;text-align:center;color:var(--muted);line-height:1.55;font-size:1.02rem}
 
-.window{position:relative;overflow:hidden;border:1px solid #4d6a58;border-radius:1.1rem;background:#0a100d;box-shadow:0 2.5rem 6rem #000b,0 0 8rem -2rem #3fbf7a66;transition:transform .25s ease-out,box-shadow .3s;will-change:transform}
+.window{position:relative;overflow:hidden;border:1px solid #4d6a58;border-radius:1.1rem;background:#0a100d;box-shadow:0 2.5rem 6rem #000b,0 0 8rem -2rem #3fbf7a66;transition:transform .22s ease-out}
+.window.is-tilting{transition:none;will-change:transform}
+@media (hover:hover) and (pointer:fine) {
+  .window .callout{backdrop-filter:none;background:#0b1811f5}
+  .window.is-tilting .callout,.window.is-tilting::after{animation-play-state:paused}
+}
 .window::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 38%,#ffffff14 49%,transparent 60%);transform:translateX(-120%);animation:sheen 1.5s .35s ease-out forwards}
 .window-bar{display:flex;align-items:center;gap:.75rem;padding:.6rem .9rem;border-bottom:1px solid var(--line);border-radius:1.1rem 1.1rem 0 0;background:linear-gradient(#162a1f,#0f1a14)}
 .dots{display:flex;gap:.4rem}
