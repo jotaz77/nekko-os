@@ -114,19 +114,25 @@ body{position:relative;isolation:isolate}
 @media(prefers-reduced-motion:reduce){.ambient span{animation:none}.plans article{transition:none}.plans article:hover{transform:none}}
 
 .about {
-    padding:clamp(1.25rem,4vw,3rem);
-    border:1px solid var(--line);
-    border-radius:1.25rem;
-    background:radial-gradient(ellipse at top right,#234332,transparent 65%),#111b16;
+  margin-block:clamp(3rem,8vw,6rem);
+  padding:clamp(1.25rem,4vw,3.25rem);
+  border:1px solid var(--line);
+  border-radius:1.5rem;
+  background:radial-gradient(ellipse at 8% 0%,#234534,transparent 65%),#111c16;
 }
-.about-heading h2{margin:0 0 .65rem}
-.about-heading p,.about-journey p{max-width:62ch;color:var(--muted);line-height:1.65}
-.about-journey{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-block:1.75rem 1rem}
-.about-journey article{padding:1rem 0;border-top:2px solid #528563}
-.about-journey h3{margin:0;font-size:1.05rem}
-.about-journey p{margin:.45rem 0;font-size:.95rem}
-.about-link{display:inline-block;color:#a1e6ba;font-weight:700}
-@media(max-width:760px){.about-journey{grid-template-columns:1fr;gap:.4rem}}
+.about-heading{max-width:46rem}
+.about-heading h2{margin:0;font-size:clamp(1.85rem,4.6vw,3.2rem);line-height:1.07;letter-spacing:-.04em;text-wrap:balance}
+.about-heading em{font-style:normal;color:var(--green)}
+.about-heading p,.about-journey p{color:var(--muted);line-height:1.65}
+.about-heading p{max-width:61ch;margin:1rem 0 0}
+.about-journey{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;margin-block:1.65rem 1.35rem}
+.about-journey article{padding:clamp(1rem,2vw,1.35rem);border:1px solid var(--line);border-radius:1rem;background:#101b15}
+.about-stage{display:block;margin-bottom:.6rem;color:var(--green);font-size:.8rem;font-weight:700}
+.about-journey h3{margin:0;font-size:1.12rem;line-height:1.3}
+.about-journey p{margin:.55rem 0 0;font-size:.95rem}
+.about-link{display:inline-flex;align-items:center;gap:.65rem;white-space:normal}
+@media(max-width:760px){.about-journey{grid-template-columns:1fr}}
+
 
 .demo-frame:has(video:not([hidden])){aspect-ratio:var(--demo-ratio,16 / 1)}
 .demo-frame video{pointer-events:none}
