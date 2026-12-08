@@ -53,6 +53,13 @@
         .plan-badge{padding:.3rem .55rem;border:1px solid #46de9266;border-radius:2rem;background:#153624;color:#a4f7c5;font-size:.65rem;font-weight:800;line-height:1;white-space:nowrap}
         .primary-btn{display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%;margin-top:auto;padding:.85rem;border:0;border-radius:.75rem;background:linear-gradient(135deg,#19D37B,#12B968);color:#061009;font:inherit;font-size:.9rem;font-weight:800;cursor:pointer;transition:filter .2s,transform .2s}
         .primary-btn:hover:not(:disabled){filter:brightness(1.07);transform:translateY(-1px)}
+        .subscription-actions{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1rem}
+        .subscription-actions:empty{display:none}
+        .subscription-actions .primary-btn{width:auto}
+        .subscription-actions .primary-btn + .primary-btn{background:transparent;color:inherit;border:1px solid currentColor}
+        .sandbox-signup{display:grid;gap:.75rem;margin-top:auto}
+        .sandbox-signup label{display:grid;gap:.35rem;font-size:.875rem}
+        .sandbox-signup input{width:100%;padding:.65rem;border:1px solid #36825a;border-radius:.65rem;background:transparent;color:inherit}
         .primary-btn:disabled{opacity:.45;cursor:not-allowed}
         .muted{color:#a2afa7}
         .ambient{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
@@ -125,6 +132,7 @@
                 <span id="currentStatus" class="current-badge">—</span>
             </div>
             <p id="subscriptionLockMessage" class="current-note">Sua assinatura está vinculada a esta empresa. Para evitar cobranças duplicadas ou alterações indevidas, não é possível contratar outro plano enquanto ela estiver ativa.</p>
+            <div class="subscription-actions" id="subscriptionActions"></div>
         </section>
 
         <div id="pageState" class="panel page-state" role="status">Carregando seus dados e os planos disponíveis...</div>
