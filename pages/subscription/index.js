@@ -17,13 +17,11 @@
         alta_demanda: ["Ordens de serviço ilimitadas", "Até 4 filiais", "Todos os recursos dos outros planos", "Emissão de nota fiscal"]
     };
     const PLATFORM_FEATURES = ["Registro de vendas", "Dashboard de gestão"];
-    const DAILY_TEST_COMPANY_ID = "39a3915a-9c0d-449c-9776-b93c650f222d";
 
     const $ = id => document.getElementById(id);
     let appContext = null;
     let currentSubscription = null;
     let plans = [];
-    let checkoutInProgress = false;
 
     function setState(message, type = "info") {
         const el = $("pageState");
@@ -109,19 +107,7 @@
         $("currentStatus").textContent = statusLabel(currentSubscription.status);
         $("currentSubscription").classList.remove("hidden");
 
-        const canManagePending = currentSubscription.status === "pending" &&
-            currentSubscription.billing_provider === "mercadopago" &&
-            currentSubscription.environment === "test" &&
-            currentSubscription.external_subscription_id &&
-            !currentSubscription.last_paid_at;
-        $("pendingActions").hidden = !canManagePending;
-
-        const isActive = String(currentSubscription.status).toLowerCase() === "active";
-        $("subscriptionLockMessage").textContent = isActive
-            ? "Sua assinatura está ativa. Por segurança, não é possível trocar de plano nem iniciar outra contratação enquanto esta assinatura estiver ativa. Entre em contato com o atendimento NEKKO para tratar de qualquer solicitação."
-            : canManagePending
-                ? "Retome o checkout ou cancele a tentativa antes de escolher outro plano."
-                : "Já existe uma assinatura em andamento ou com pendência para esta empresa. Aguarde a confirmação ou regularize a situação antes de iniciar outra contratação.";
+        $("subscriptionLockMessage").textContent = "Consulte o status da assinatura vinculada a esta empresa.";
     }
 
     async function loadPlans() {
@@ -144,12 +130,8 @@
         }
 
         plans.forEach(plan => {
-            const blocked = Boolean(currentSubscription);
             const interval = plan.billing_interval === "year" ? "ano" : "mês";
             const featured = plan.code === "alta_demanda";
-            const showDailyTest = plan.code === "baixa_demanda" &&
-                appContext.company.id === DAILY_TEST_COMPANY_ID &&
-                new URLSearchParams(window.location.search).get("teste_diario") === "1";
             const features = [...(PLAN_FEATURES[plan.code] ?? []), ...PLATFORM_FEATURES];
             const description = plan.description?.trim();
             const profile = description && description !== "Plano mensal NEKKO OS"
@@ -169,135 +151,15 @@
                     <p class="plan-benefits-title">O que inclui</p>
                     <ul>${features.map(feature => `<li>${escapeHtml(feature)}</li>`).join("")}</ul>
                 </div>
-                <button type="button" class="primary-btn" data-plan-code="${escapeHtml(plan.code)}" ${blocked ? "disabled" : ""}>
-                    ${blocked ? "Assinatura já vinculada" : "Assinar este plano"}
-                </button>
-                ${showDailyTest && !blocked ? `<button type="button" class="primary-btn" style="margin-top:.65rem" data-plan-code="${escapeHtml(plan.code)}" data-daily-test="true">Testar ONE diário · Sandbox</button>` : ""}
+
             `;
             grid.appendChild(card);
         });
 
-        grid.querySelectorAll("[data-plan-code]").forEach(button => {
-            button.addEventListener("click", () => startCheckout(button.dataset.planCode, button));
-        });
-
-        if (currentSubscription) {
-            setState("Os planos estão visíveis para consulta, mas a contratação está bloqueada porque esta empresa já possui uma assinatura em andamento.");
-        } else {
-            setState("Selecione um plano para iniciar a contratação segura pelo Mercado Pago.");
-        }
+        setState("Novas assinaturas estão temporariamente indisponíveis. Você pode consultar os planos abaixo.");
     }
-
-    async function startCheckout(planCode, button) {
-        if (!appContext?.company?.id || !planCode || currentSubscription || checkoutInProgress) return;
-
-        const dailyTest = button.dataset.dailyTest === "true";
-        const confirmed = window.confirm(
-            dailyTest
-                ? "Você será direcionado ao Mercado Pago para autorizar a assinatura diária no Sandbox. Deseja continuar?"
-                : "Você será direcionado ao Mercado Pago para autorizar a assinatura mensal. Deseja continuar?"
-        );
-        if (!confirmed) return;
-
-        checkoutInProgress = true;
-        const planButtons = $("plansGrid").querySelectorAll("[data-plan-code]");
-        planButtons.forEach(planButton => { planButton.disabled = true; });
-        const originalText = button.textContent;
-        button.innerHTML = '<span class="spinner" aria-hidden="true"></span> Preparando checkout...';
-
-        try {
-            const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
-            if (sessionError) throw sessionError;
-            if (!session?.access_token) throw new Error("Sua sessão expirou. Entre novamente no NEKKO OS.");
-
-            const response = await fetch(
-                `${CONFIG.SUPABASE_URL}/functions/v1/${dailyTest ? "create-daily-test-checkout" : "create-subscription-checkout"}`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Authorization": `Bearer ${session.access_token}`,
-                        "apikey": CONFIG.SUPABASE_ANON_KEY
-                    },
-                    body: JSON.stringify({
-                        company_id: appContext.company.id,
-                        plan_code: planCode
-                    })
-                }
-            );
-
-            const result = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                throw new Error(result.error || result.message || `Não foi possível iniciar o checkout (HTTP ${response.status}).`);
-            }
-            if (!result.checkout_url || typeof result.checkout_url !== "string") {
-                throw new Error("O Mercado Pago não retornou um endereço de checkout válido.");
-            }
-
-            window.location.assign(result.checkout_url);
-        } catch (error) {
-            console.error("[NEKKO OS] Erro ao iniciar checkout:", error);
-            window.alert(error.message || "Não foi possível iniciar a contratação. Tente novamente.");
-            checkoutInProgress = false;
-            planButtons.forEach(planButton => { planButton.disabled = false; });
-            button.textContent = originalText;
-        }
-    }
-
-    async function managePending(action) {
-        if (checkoutInProgress || currentSubscription?.status !== "pending") return;
-        if (action === "cancel" && !window.confirm("Cancelar esta tentativa de pagamento? Você poderá contratar novamente após a confirmação.")) return;
-
-        const buttons = [$("resumePending"), $("cancelPending")];
-        checkoutInProgress = true;
-        buttons.forEach(button => { button.disabled = true; });
-        const message = $("pendingActionMessage");
-        message.textContent = "Consultando o Mercado Pago…";
-        let leaving = false;
-
-        try {
-            const { data: { session }, error } = await supabaseClient.auth.getSession();
-            if (error || !session?.access_token) throw new Error("Sua sessão expirou. Entre novamente.");
-            const response = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/manage-pending-subscription`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${session.access_token}`,
-                    "apikey": CONFIG.SUPABASE_ANON_KEY
-                },
-                body: JSON.stringify({
-                    action,
-                    company_id: appContext.company.id,
-                    subscription_id: currentSubscription.id
-                })
-            });
-            const result = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(result.error || "Não foi possível concluir a solicitação.");
-            if (action === "resume" && result.checkout_url) {
-                window.location.assign(result.checkout_url);
-            } else if (action === "cancel" && result.status === "canceled") {
-                window.location.reload();
-            } else {
-                throw new Error("O servidor ainda não confirmou a operação.");
-            }
-            leaving = true;
-        } catch (error) {
-            message.textContent = error.message || "Tente novamente.";
-        } finally {
-            if (!leaving) {
-                checkoutInProgress = false;
-                buttons.forEach(button => { button.disabled = false; });
-            }
-        }
-    }
-
-    window.addEventListener("pageshow", event => {
-        if (event.persisted && checkoutInProgress) window.location.reload();
-    });
 
     document.addEventListener("DOMContentLoaded", async () => {
-        $("resumePending").addEventListener("click", () => managePending("resume"));
-        $("cancelPending").addEventListener("click", () => managePending("cancel"));
         document.querySelectorAll(".device-screen img").forEach(preview => {
             const showPreview = () => {
                 if (preview.naturalWidth > 0) preview.closest(".device-screen").classList.add("has-preview");
