@@ -3,7 +3,7 @@
 (() => {
     const ACTIVE_OR_BLOCKING_STATUSES = new Set([
         "active", "pending", "past_due", "trialing",
-        "incomplete", "unpaid", "paused"
+        "incomplete", "unpaid", "paused", "suspended"
     ]);
 
     const PLAN_PROFILES = {
@@ -22,6 +22,58 @@
     let appContext = null;
     let currentSubscription = null;
     let plans = [];
+    let billing = { enabled: false };
+
+    async function billingAction(action, fields = {}) {
+        const { data, error } = await supabaseClient.functions.invoke("asaas-subscription", {
+            body: { action, companyId: appContext.company.id, ...fields }
+        });
+        if (error) {
+            const body = await error.context?.json?.().catch(() => null);
+            throw new Error(body?.error || "Não foi possível consultar a assinatura. Tente novamente.");
+        }
+        return data;
+    }
+
+    function billingButton(label, handler, form = null) {
+        const button = document.createElement("button");
+        button.type = form ? "submit" : "button";
+        button.className = "primary-btn";
+        button.textContent = label;
+        (form || button).addEventListener(form ? "submit" : "click", async event => {
+            event.preventDefault();
+            if (button.disabled) return;
+            button.disabled = true;
+            try {
+                await handler();
+            } catch (error) {
+                setState(error.message, "error");
+            } finally {
+                button.disabled = false;
+            }
+        });
+        return button;
+    }
+
+    function renderBillingActions() {
+        const actions = $("subscriptionActions");
+        if (billing.canContinue) {
+            actions.append(billingButton("Continuar pagamento", async () => {
+                const { url } = await billingAction("continue");
+                window.location.assign(url);
+            }));
+        }
+        if (billing.canCancel) {
+            actions.append(billingButton(
+                currentSubscription?.status === "pending" ? "Cancelar tentativa" : "Cancelar assinatura",
+                async () => {
+                    if (!window.confirm("Encerrar esta assinatura de teste no Asaas? As cobranças pagas ficarão no histórico.")) return;
+                    await billingAction("cancel");
+                    window.location.reload();
+                }
+            ));
+        }
+    }
 
     function setState(message, type = "info") {
         const el = $("pageState");
@@ -102,7 +154,7 @@
         $("currentPlanDetails").textContent =
             `${money(currentSubscription.amount, currentSubscription.currency || plan?.currency || "BRL")} / ${interval}` +
             (currentSubscription.next_payment_at
-                ? ` • Próxima cobrança: ${new Date(currentSubscription.next_payment_at).toLocaleDateString("pt-BR")}`
+                ? ` • Próxima cobrança: ${new Date(currentSubscription.next_payment_at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`
                 : "");
         $("currentStatus").textContent = statusLabel(currentSubscription.status);
         $("currentSubscription").classList.remove("hidden");
@@ -153,10 +205,29 @@
                 </div>
 
             `;
+            if (billing.canStart && plan.code === "baixa_demanda" && plan.billing_interval === "month") {
+                const form = document.createElement("form");
+                form.className = "sandbox-signup";
+                const label = document.createElement("label");
+                label.textContent = "CPF ou CNPJ de teste";
+                const input = document.createElement("input");
+                input.inputMode = "numeric";
+                input.maxLength = 18;
+                input.required = true;
+                label.append(input);
+                const button = billingButton("Assinar no Sandbox", async () => {
+                    await billingAction("start", { cpfCnpj: input.value });
+                    window.location.reload();
+                }, form);
+                form.append(label, button);
+                card.append(form);
+            }
             grid.appendChild(card);
         });
 
-        setState("Novas assinaturas estão temporariamente indisponíveis. Você pode consultar os planos abaixo.");
+        setState(billing.enabled
+            ? "Ambiente de teste Asaas. Apenas o NEKKO ONE mensal está disponível para contratação neste piloto."
+            : "Novas assinaturas estão temporariamente indisponíveis. Você pode consultar os planos abaixo.");
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
@@ -171,7 +242,9 @@
         try {
             if (!(await loadContext())) return;
             await Promise.all([loadSubscription(), loadPlans()]);
+            billing = await billingAction("status").catch(() => ({ enabled: false }));
             renderPlans();
+            renderBillingActions();
         } catch (error) {
             console.error("[NEKKO OS] Erro na página de planos:", error);
             setState(error.message || "Não foi possível carregar os planos. Tente novamente mais tarde.", "error");
