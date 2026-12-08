@@ -67,7 +67,7 @@
             actions.append(billingButton(
                 currentSubscription?.status === "pending" ? "Cancelar tentativa" : "Cancelar assinatura",
                 async () => {
-                    if (!window.confirm("Encerrar esta assinatura de teste no Asaas? As cobranças pagas ficarão no histórico.")) return;
+                    if (!window.confirm("Encerrar esta assinatura no Asaas? As cobranças pagas ficarão no histórico.")) return;
                     await billingAction("cancel");
                     window.location.reload();
                 }
@@ -205,18 +205,18 @@
                 </div>
 
             `;
-            if (billing.canStart && plan.code === "baixa_demanda" && plan.billing_interval === "month") {
+            if (billing.enabled && billing.canStart && plan.billing_interval === "month") {
                 const form = document.createElement("form");
                 form.className = "sandbox-signup";
                 const label = document.createElement("label");
-                label.textContent = "CPF ou CNPJ de teste";
+                label.textContent = billing.sandbox ? "CPF ou CNPJ de teste" : "CPF ou CNPJ";
                 const input = document.createElement("input");
                 input.inputMode = "numeric";
                 input.maxLength = 18;
                 input.required = true;
                 label.append(input);
-                const button = billingButton("Assinar no Sandbox", async () => {
-                    await billingAction("start", { cpfCnpj: input.value });
+                const button = billingButton(billing.sandbox ? "Assinar no Sandbox" : "Assinar", async () => {
+                    await billingAction("start", { cpfCnpj: input.value, planId: plan.id });
                     window.location.reload();
                 }, form);
                 form.append(label, button);
@@ -226,7 +226,7 @@
         });
 
         setState(billing.enabled
-            ? "Ambiente de teste Asaas. Apenas o NEKKO ONE mensal está disponível para contratação neste piloto."
+            ? (billing.sandbox ? "Ambiente de teste Asaas." : "Pagamento processado pelo Asaas.")
             : "Novas assinaturas estão temporariamente indisponíveis. Você pode consultar os planos abaixo.");
     }
 
