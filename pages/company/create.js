@@ -39,35 +39,14 @@ form.addEventListener("submit", async (event) => {
             return;
         }
 
-        const { data: company, error: companyError } = await supabaseClient
-            .from("companies")
-            .insert({
-                owner_id: user.id,
-                name,
-                document: documentNumber || null,
-                phone: phone || null,
-                email: email || null
-            })
-            .select()
-            .single();
-
+        const { data: companyId, error: companyError } = await supabaseClient.rpc(
+            "complete_billing_onboarding", {
+                p_name: name, p_document: documentNumber || null,
+                p_phone: phone || null, p_email: email || null
+            }
+        );
         if (companyError) throw companyError;
-
-        const { error: memberError } = await supabaseClient
-            .from("company_members")
-            .insert({
-                company_id: company.id,
-                profile_id: user.id,
-                role: Roles.CEO
-            });
-
-        if (memberError) {
-            console.error("[NEKKO OS] Empresa criada, mas houve erro ao vincular o CEO:", memberError);
-            throw new Error(
-                "A empresa foi cadastrada, mas não foi possível vincular seu usuário como administrador. " +
-                "Entre em contato com o suporte antes de tentar criar outra empresa."
-            );
-        }
+        const company = { id: companyId, name };
 
         // Atualiza somente o contexto da empresa. Não limpa o armazenamento inteiro,
         // pois isso poderia apagar a sessão/autenticação do Supabase.
