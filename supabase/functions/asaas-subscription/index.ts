@@ -57,7 +57,14 @@ Deno.serve(async (request) => {
     const { data: { user }, error: authError } = await db.auth.getUser(token);
     if (authError || !user?.email_confirmed_at || !user.email) return reply({}, 401);
 
-    const { action, companyId, cpfCnpj, planId } = await request.json();
+    const { action, companyId: requestedCompany, cpfCnpj, planId, billingName } = await request.json();
+    let companyId = requestedCompany;
+    if (action === "onboarding") {
+      if (!production || !configured) return reply({ enabled: false, sandbox: !production });
+      const prepared = await db.rpc("prepare_billing_onboarding", { p_user: user.id, p_email: user.email });
+      if (prepared.error) throw prepared.error;
+      companyId = prepared.data;
+    }
     if (typeof companyId !== "string" || !/^[0-9a-f-]{36}$/i.test(companyId) || companyId.toLowerCase() === protectedCompany) {
       return reply(action === "status" ? { enabled: false } : {}, action === "status" ? 200 : 403);
     }
@@ -68,7 +75,7 @@ Deno.serve(async (request) => {
     if (!company) return reply({}, 403);
 
     const { data: rows, error: rowsError } = await db.from("company_subscriptions")
-      .select("id,status,billing_provider,external_subscription_id,metadata")
+      .select("id,plan_id,status,amount,currency,next_payment_at,current_period_end,billing_provider,external_subscription_id,metadata")
       .eq("company_id", company.id).in("status", openStatuses);
     if (rowsError) throw rowsError;
     const subscription = rows.find(row => row.billing_provider === "asaas" &&
@@ -76,14 +83,34 @@ Deno.serve(async (request) => {
       (row.metadata?.source === "self_service" || (!production && row.metadata?.pilot === "asaas_one")));
     const externalId = subscription?.external_subscription_id;
     const linked = typeof externalId === "string" && /^sub_[a-z0-9_]+$/i.test(externalId);
-    if (action === "status") return reply({
+    const canPay = linked && (subscription?.status === "pending" || subscription?.status === "past_due" ||
+      (subscription?.status === "active" && subscription.current_period_end &&
+        Date.parse(subscription.current_period_end) <= Date.now()));
+    if (action === "status" || action === "onboarding") {
+      const { data: onboarding, error: onboardingError } = await db.from("billing_onboarding")
+        .select("completed_at").eq("company_id", company.id).maybeSingle();
+      if (onboardingError) throw onboardingError;
+      const { data: approved, error: paymentError } = onboarding && subscription?.status === "active"
+        ? await db.from("subscription_payments").select("id").eq("subscription_id", subscription.id)
+          .eq("status", "approved").limit(1).maybeSingle()
+        : { data: null, error: null };
+      if (paymentError) throw paymentError;
+      return reply({
+      companyId: company.id, onboarding: Boolean(onboarding && !onboarding.completed_at),
+      ready: Boolean(production && onboarding && !onboarding.completed_at && approved &&
+        subscription?.current_period_end && Date.parse(subscription.current_period_end) > Date.now()),
+      pendingSubscription: subscription ? {
+        plan_id: subscription.plan_id, status: subscription.status, amount: subscription.amount,
+        currency: subscription.currency, next_payment_at: subscription.next_payment_at,
+      } : null,
       enabled: configured, sandbox: !production, canStart: rows.length === 0, canCancel: configured && linked,
-      canContinue: configured && linked && subscription?.status === "pending",
-    });
+      canContinue: configured && Boolean(canPay),
+      });
+    }
 
     if (!configured) return reply({ error: "Asaas indisponível." }, 503);
 
-    if (action === "continue" && linked && subscription?.status === "pending") {
+    if (action === "continue" && canPay) {
       const response = await asaas("/subscriptions/" + externalId + "/payments?limit=20");
       if (!response.ok) return reply({ error: "Falha ao consultar a cobrança no Asaas." }, 502);
       const { data } = await response.json();
@@ -103,6 +130,14 @@ Deno.serve(async (request) => {
     }
 
     if (action !== "start" || rows.length) return reply({ error: "Já existe uma assinatura ou tentativa em andamento." }, 409);
+    const { data: onboarding, error: onboardingError } = await db.from("billing_onboarding")
+      .select("completed_at").eq("company_id", company.id).maybeSingle();
+    if (onboardingError) throw onboardingError;
+    if (onboarding && !production) return reply({ error: "Contratação indisponível no momento." }, 409);
+    const name = onboarding && !onboarding.completed_at
+      ? (typeof billingName === "string" ? billingName.trim() : "")
+      : company.name;
+    if (!name || name.length > 160) return reply({ error: "Informe o nome do pagador." }, 400);
     const document = typeof cpfCnpj === "string" ? cpfCnpj.replace(/\D/g, "") : "";
     if (!/^(\d{11}|\d{14})$/.test(document)) return reply({ error: "Informe um CPF ou CNPJ válido." }, 400);
 
@@ -130,7 +165,7 @@ Deno.serve(async (request) => {
     let customer;
     try {
       const response = await asaas("/customers", "POST", {
-        name: company.name, cpfCnpj: document, email: user.email,
+        name, cpfCnpj: document, email: user.email,
         externalReference: company.id, notificationDisabled: true,
       });
       if (!response.ok) throw new Error("customer_rejected");
