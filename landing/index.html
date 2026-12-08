@@ -11,9 +11,7 @@
   <script>
     const query = new URLSearchParams(location.search);
     const fragment = new URLSearchParams(location.hash.slice(1));
-    if (query.has("subscription_return")) {
-        location.replace("/pages/settings/index.html" + location.search + location.hash);
-    } else if (query.has("code") || query.has("error") || fragment.has("access_token") || fragment.has("error")) {
+    if (query.has("code") || query.has("error") || fragment.has("access_token") || fragment.has("error")) {
         location.replace("/pages/login/login.html" + location.search + location.hash);
     }
   </script>
