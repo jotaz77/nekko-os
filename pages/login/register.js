@@ -10,7 +10,7 @@ form.addEventListener("submit", async (event) => {
     const email = document.getElementById("email").value.trim();
     const password = document.getElementById("password").value;
 
-    const { error } = await supabaseClient.auth.signUp({
+    const { data, error } = await supabaseClient.auth.signUp({
         email,
         password,
         options: { emailRedirectTo: loginUrl.href }
@@ -18,6 +18,17 @@ form.addEventListener("submit", async (event) => {
 
     if (error) {
         alert(error.message);
+        return;
+    }
+
+    if (data.session) {
+        window.location.assign(loginUrl.href);
+        return;
+    }
+
+    if (data.user?.identities?.length === 0) {
+        alert("Se você já tem uma conta, entre com seu e-mail. Caso a confirmação esteja pendente, procure a mensagem anterior.");
+        window.location.assign(loginUrl.href);
         return;
     }
 
