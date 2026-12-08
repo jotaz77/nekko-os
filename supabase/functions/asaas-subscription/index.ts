@@ -1,0 +1,168 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const openStatuses = ["pending", "active", "trialing", "past_due", "suspended"];
+const production = Deno.env.get("ASAAS_BILLING_ENVIRONMENT") === "production";
+const environment = production ? "production" : "test";
+const keyName = production ? "ASAAS_API_KEY" : "ASAAS_SANDBOX_API_KEY";
+const base = production ? "https://api.asaas.com/v3" : "https://api-sandbox.asaas.com/v3";
+const protectedCompany = "063e1612-21cd-4cfc-b037-0980a8bb9f80";
+const productionToken = Deno.env.get("ASAAS_WEBHOOK_TOKEN")?.trim();
+const configured = Boolean(Deno.env.get(keyName)) && (!production ||
+  Boolean(productionToken && /^\S{32,255}$/.test(productionToken) &&
+    productionToken !== Deno.env.get("ASAAS_SANDBOX_WEBHOOK_TOKEN")?.trim()));
+const origin = Deno.env.get("ASAAS_SANDBOX_APP_ORIGIN") || "https://nekko-os.vercel.app";
+const headers = {
+  "Access-Control-Allow-Origin": origin,
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+  "Cache-Control": "no-store",
+};
+
+function reply(body: object, status = 200) {
+  return Response.json(body, { status, headers });
+}
+
+async function asaas(path: string, method = "GET", body?: object) {
+  const key = Deno.env.get(keyName);
+  if (!key) throw new Error("missing_key");
+  return await fetch(base + path, {
+    method,
+    headers: { access_token: key, "Content-Type": "application/json", "User-Agent": "NEKKO-OS" },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(8000),
+    redirect: "error",
+  });
+}
+
+function invoiceUrl(value: unknown) {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    if ((production ? ["https://www.asaas.com", "https://asaas.com"].includes(url.origin) : url.origin === "https://sandbox.asaas.com") && !url.username && !url.password) return url.href;
+  } catch { /* Invalid provider URL. */ }
+  return null;
+}
+
+Deno.serve(async (request) => {
+  if (request.method === "OPTIONS") return new Response(null, { headers });
+  if (request.method !== "POST") return reply({}, 405);
+
+  try {
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const token = request.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    if (!token) return reply({}, 401);
+    const { data: { user }, error: authError } = await db.auth.getUser(token);
+    if (authError || !user?.email_confirmed_at || !user.email) return reply({}, 401);
+
+    const { action, companyId, cpfCnpj, planId } = await request.json();
+    if (typeof companyId !== "string" || !/^[0-9a-f-]{36}$/i.test(companyId) || companyId.toLowerCase() === protectedCompany) {
+      return reply(action === "status" ? { enabled: false } : {}, action === "status" ? 200 : 403);
+    }
+
+    const { data: company, error: companyError } = await db.from("companies")
+      .select("id,name").eq("id", companyId).eq("owner_id", user.id).maybeSingle();
+    if (companyError) throw companyError;
+    if (!company) return reply({}, 403);
+
+    const { data: rows, error: rowsError } = await db.from("company_subscriptions")
+      .select("id,status,billing_provider,external_subscription_id,metadata")
+      .eq("company_id", company.id).in("status", openStatuses);
+    if (rowsError) throw rowsError;
+    const subscription = rows.find(row => row.billing_provider === "asaas" &&
+      row.metadata?.environment === environment &&
+      (row.metadata?.source === "self_service" || (!production && row.metadata?.pilot === "asaas_one")));
+    const externalId = subscription?.external_subscription_id;
+    const linked = typeof externalId === "string" && /^sub_[a-z0-9_]+$/i.test(externalId);
+    if (action === "status") return reply({
+      enabled: configured, sandbox: !production, canStart: rows.length === 0, canCancel: configured && linked,
+      canContinue: configured && linked && subscription?.status === "pending",
+    });
+
+    if (!configured) return reply({ error: "Asaas indisponível." }, 503);
+
+    if (action === "continue" && linked && subscription?.status === "pending") {
+      const response = await asaas("/subscriptions/" + externalId + "/payments?limit=20");
+      if (!response.ok) return reply({ error: "Falha ao consultar a cobrança no Asaas." }, 502);
+      const { data } = await response.json();
+      const payment = data?.find((item: { status: string }) => item.status === "PENDING" || item.status === "OVERDUE");
+      const url = invoiceUrl(payment?.invoiceUrl);
+      return url ? reply({ url }) : reply({ error: "A cobrança ainda não está disponível. Tente novamente em instantes." }, 409);
+    }
+
+    if (action === "cancel" && linked) {
+      const response = await asaas("/subscriptions/" + externalId, "DELETE");
+      if (!response.ok) return reply({ error: "Cancelamento ainda não confirmado. Atualize a página." }, 502);
+      const { error } = await db.from("company_subscriptions")
+        .update({ status: "canceled", next_payment_at: null, cancel_at_period_end: false, updated_at: new Date().toISOString() })
+        .eq("company_id", company.id).eq("id", subscription!.id).eq("external_subscription_id", externalId);
+      if (error) throw error;
+      return reply({ canceled: true });
+    }
+
+    if (action !== "start" || rows.length) return reply({ error: "Já existe uma assinatura ou tentativa em andamento." }, 409);
+    const document = typeof cpfCnpj === "string" ? cpfCnpj.replace(/\D/g, "") : "";
+    if (!/^(\d{11}|\d{14})$/.test(document)) return reply({ error: "Informe um CPF ou CNPJ válido." }, 400);
+
+    if (typeof planId !== "string" || !/^[0-9a-f-]{36}$/i.test(planId)) return reply({}, 400);
+    const { data: plan, error: planError } = await db.from("subscription_plans")
+      .select("id,name,amount").eq("id", planId).eq("billing_interval", "month")
+      .eq("currency", "BRL").eq("active", true).gt("amount", 0).maybeSingle();
+    if (planError) throw planError;
+    if (!plan) return reply({ error: "Plano indisponível." }, 400);
+
+    const { data: attempt, error: reserveError } = await db.from("company_subscriptions").insert({
+      company_id: company.id, plan_id: plan.id, billing_provider: "asaas", status: "pending",
+      amount: plan.amount, currency: "BRL", billing_method: "boleto",
+      metadata: { environment, source: "self_service" },
+    }).select("id").single();
+    if (reserveError?.code === "23505") return reply({ error: "Já existe uma tentativa em andamento." }, 409);
+    if (reserveError) throw reserveError;
+
+    async function releaseAttempt() {
+      const { error } = await db.from("company_subscriptions").update({ status: "canceled" })
+        .eq("id", attempt.id).is("external_subscription_id", null);
+      if (error) throw error;
+    }
+
+    let customer;
+    try {
+      const response = await asaas("/customers", "POST", {
+        name: company.name, cpfCnpj: document, email: user.email,
+        externalReference: company.id, notificationDisabled: true,
+      });
+      if (!response.ok) throw new Error("customer_rejected");
+      customer = await response.json();
+      if (!/^cus_[a-z0-9_]+$/i.test(customer.id)) throw new Error("invalid_customer");
+    } catch {
+      await releaseAttempt();
+      return reply({ error: "O Asaas não aceitou os dados do cliente. Confira o CPF ou CNPJ." }, 502);
+    }
+
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo",
+      year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    const response = await asaas("/subscriptions", "POST", {
+      customer: customer.id, billingType: "BOLETO", value: Number(plan.amount),
+      nextDueDate: today, cycle: "MONTHLY", description: "NEKKO OS — " + plan.name,
+      externalReference: attempt.id,
+    });
+    if (!response.ok) {
+      if ([400, 401, 403, 422].includes(response.status)) {
+        await releaseAttempt();
+        return reply({ error: "O Asaas recusou a criação da assinatura." }, 502);
+      }
+      throw new Error("unconfirmed_subscription");
+    }
+    const created = await response.json();
+    if (!/^sub_[a-z0-9_]+$/i.test(created.id)) throw new Error("invalid_subscription");
+    const { error: linkError } = await db.from("company_subscriptions")
+      .update({ external_subscription_id: created.id, external_customer_id: customer.id })
+      .eq("id", attempt.id).is("external_subscription_id", null);
+    if (linkError) throw linkError;
+    return reply({ created: true });
+  } catch {
+    return reply({ error: "Operação não confirmada. Atualize a página para consultar a assinatura." }, 503);
+  }
+});
