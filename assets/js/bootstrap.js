@@ -44,7 +44,7 @@ const Bootstrap = {
         if (!membership) {
 
             return {
-                status: "COMPANY",
+                status: "BILLING",
                 user
             };
 
@@ -108,6 +108,12 @@ const Bootstrap = {
         // ---------------------------------
         // Lojas
         // ---------------------------------
+
+        const { data: canOperate, error: billingError } = await supabaseClient.rpc(
+            "billing_company_can_operate", { p_company: company.id }
+        );
+        if (billingError) throw billingError;
+        if (!canOperate) return { status: "BILLING", user, company, membership };
 
         const stores = await Api.getStores(
             company.id
