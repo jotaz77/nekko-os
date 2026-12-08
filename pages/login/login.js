@@ -56,6 +56,14 @@ form.addEventListener("submit", async (event) => {
                     "../login/login.html";
                 break;
 
+            case "BILLING": {
+                const target = new URL("../subscription/index.html", location.href);
+                const plan = new URLSearchParams(location.search).get("plan");
+                if (plan) target.searchParams.set("plan", plan);
+                window.location.assign(target.href);
+                break;
+            }
+
             case "COMPANY":
 
                 window.location.href =
