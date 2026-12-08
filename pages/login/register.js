@@ -1,3 +1,7 @@
+const plan = new URLSearchParams(location.search).get("plan");
+const loginUrl = new URL("login.html", location.href);
+if (["baixa_demanda", "media_demanda", "alta_demanda"].includes(plan)) loginUrl.searchParams.set("plan", plan);
+
 const form = document.getElementById("registerForm");
 
 form.addEventListener("submit", async (event) => {
@@ -8,7 +12,8 @@ form.addEventListener("submit", async (event) => {
 
     const { error } = await supabaseClient.auth.signUp({
         email,
-        password
+        password,
+        options: { emailRedirectTo: loginUrl.href }
     });
 
     if (error) {
@@ -16,7 +21,7 @@ form.addEventListener("submit", async (event) => {
         return;
     }
 
-    alert("Conta criada com sucesso! Faça login.");
+    alert("Confira seu e-mail para confirmar a conta. Depois, entre para escolher ou pagar seu plano.");
 
-    window.location.href = "login.html";
+    window.location.assign(loginUrl.href);
 });
