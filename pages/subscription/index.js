@@ -22,11 +22,13 @@
     let appContext = null;
     let currentSubscription = null;
     let plans = [];
+    let billingOnly = false;
+    const selectedPlan = new URLSearchParams(location.search).get("plan");
     let billing = { enabled: false };
 
     async function billingAction(action, fields = {}) {
         const { data, error } = await supabaseClient.functions.invoke("asaas-subscription", {
-            body: { action, companyId: appContext.company.id, ...fields }
+            body: { action, companyId: appContext?.company?.id, ...fields }
         });
         if (error) {
             const body = await error.context?.json?.().catch(() => null);
@@ -57,6 +59,9 @@
 
     function renderBillingActions() {
         const actions = $("subscriptionActions");
+        if (billingOnly && billing.canContinue) {
+            actions.append(billingButton("Já paguei, verificar", () => window.location.reload()));
+        }
         if (billing.canContinue) {
             actions.append(billingButton("Continuar pagamento", async () => {
                 const { url } = await billingAction("continue");
@@ -108,9 +113,32 @@
 
     async function loadContext() {
         const result = await Bootstrap.init();
-        if (result.status !== "READY" || !result.context) {
-            window.location.href = "../login/login.html";
+        if (result.status === "LOGIN") {
+            const login = new URL("../login/login.html", location.href);
+            if (selectedPlan) login.searchParams.set("plan", selectedPlan);
+            window.location.assign(login.href);
             return false;
+        }
+        billingOnly = result.status === "BILLING";
+        if (billingOnly) {
+            if (result.company && result.membership?.role !== Roles.CEO) {
+                setState("A assinatura da empresa precisa ser regularizada pelo responsável.", "error");
+                return false;
+            }
+            appContext = result.company ? { company: result.company } : null;
+            billing = await billingAction(appContext ? "status" : "onboarding");
+            if (billing.ready && billing.enabled) {
+                window.location.replace("../company/create.html");
+                return false;
+            }
+            if (billing.companyId) appContext = { company: { id: billing.companyId } };
+            if (!billing.enabled) {
+                setState("A contratação está temporariamente indisponível. Sua conta já pode ser usada para voltar a esta tela.", "error");
+            }
+            return true;
+        }
+        if (result.status !== "READY" || !result.context) {
+            throw new Error("Conclua a configuração da empresa pelo menu de entrada.");
         }
         appContext = result.context;
         if (appContext.role !== Roles.CEO) {
@@ -121,6 +149,7 @@
     }
 
     async function loadSubscription() {
+        if (!appContext?.company?.id) return;
         const { data, error } = await supabaseClient
             .from("company_subscriptions")
             .select("id, plan_id, status, amount, currency, created_at, next_payment_at, cancel_at_period_end, billing_provider, external_subscription_id, last_paid_at, environment:metadata->>environment")
@@ -130,7 +159,7 @@
 
         if (error) throw error;
 
-        const rows = data || [];
+        const rows = data?.length ? data : billing.pendingSubscription ? [billing.pendingSubscription] : [];
         // A assinatura mais recente que esteja em estado ativo/bloqueante prevalece.
         currentSubscription = rows.find(row =>
             ACTIVE_OR_BLOCKING_STATUSES.has(String(row.status || "").toLowerCase())
@@ -181,7 +210,10 @@
             return;
         }
 
-        plans.forEach(plan => {
+        const orderedPlans = [...plans].sort((left, right) =>
+            Number(right.code === selectedPlan) - Number(left.code === selectedPlan)
+        );
+        orderedPlans.forEach(plan => {
             const interval = plan.billing_interval === "year" ? "ano" : "mês";
             const featured = plan.code === "alta_demanda";
             const features = [...(PLAN_FEATURES[plan.code] ?? []), ...PLATFORM_FEATURES];
@@ -215,9 +247,24 @@
                 input.maxLength = 18;
                 input.required = true;
                 label.append(input);
+                const name = document.createElement("input");
+                name.autocomplete = "name";
+                name.maxLength = 160;
+                name.required = true;
+                if (billing.onboarding) {
+                    const nameLabel = document.createElement("label");
+                    nameLabel.textContent = "Nome do pagador";
+                    nameLabel.append(name);
+                    form.append(nameLabel);
+                }
                 const button = billingButton(billing.sandbox ? "Assinar no Sandbox" : "Assinar", async () => {
-                    await billingAction("start", { cpfCnpj: input.value, planId: plan.id });
-                    window.location.reload();
+                    await billingAction("start", { cpfCnpj: input.value, planId: plan.id, billingName: name.value });
+                    try {
+                        const { url } = await billingAction("continue");
+                        window.location.assign(url);
+                    } catch {
+                        window.location.reload();
+                    }
                 }, form);
                 form.append(label, button);
                 card.append(form);
@@ -226,7 +273,9 @@
         });
 
         setState(billing.enabled
-            ? (billing.sandbox ? "Ambiente de teste Asaas." : "Pagamento processado pelo Asaas.")
+            ? (billing.sandbox ? "Ambiente de teste Asaas." :
+                billingOnly && billing.canContinue ? "Aguardando pagamento. Após pagar, volte aqui e clique em Já paguei, verificar." :
+                "Pagamento processado pelo Asaas.")
             : "Novas assinaturas estão temporariamente indisponíveis. Você pode consultar os planos abaixo.");
     }
 
@@ -242,7 +291,7 @@
         try {
             if (!(await loadContext())) return;
             await Promise.all([loadSubscription(), loadPlans()]);
-            billing = await billingAction("status").catch(() => ({ enabled: false }));
+            if (!billingOnly) billing = await billingAction("status");
             renderPlans();
             renderBillingActions();
         } catch (error) {
