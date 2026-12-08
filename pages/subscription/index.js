@@ -132,9 +132,6 @@
                 return false;
             }
             if (billing.companyId) appContext = { company: { id: billing.companyId } };
-            if (!billing.enabled) {
-                setState("A contratação está temporariamente indisponível. Sua conta já pode ser usada para voltar a esta tela.", "error");
-            }
             return true;
         }
         if (result.status !== "READY" || !result.context) {
@@ -276,7 +273,9 @@
             ? (billing.sandbox ? "Ambiente de teste Asaas." :
                 billingOnly && billing.canContinue ? "Aguardando pagamento. Após pagar, volte aqui e clique em Já paguei, verificar." :
                 "Pagamento processado pelo Asaas.")
-            : "Novas assinaturas estão temporariamente indisponíveis. Você pode consultar os planos abaixo.");
+            : billingOnly
+                ? "A contratação está indisponível no momento. Sua conta foi reconhecida e você pode voltar a esta tela mais tarde."
+                : "Novas assinaturas estão temporariamente indisponíveis. Você pode consultar os planos abaixo.");
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
