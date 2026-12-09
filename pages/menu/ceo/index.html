@@ -150,51 +150,89 @@
             100% { opacity: 0; visibility: hidden; pointer-events: none; }
         }
 
-        .chart-wrap {
+        .profit-figure {
+            --chart-grid: #26352f;
+            --chart-muted: #92a79b;
+            --chart-accent: #2de28c;
+            margin: 0;
+            border: 1px solid var(--chart-grid);
+            border-radius: 16px;
+            padding: clamp(.6rem, 2vw, 1rem);
+            background: radial-gradient(ellipse at 50% 100%, #19d37b12, transparent 68%);
+        }
+
+        .profit-chart-layout {
+            display: grid;
+            grid-template-columns: max-content minmax(0, 1fr);
+            column-gap: .65rem;
+        }
+
+        .chart-scale {
             position: relative;
-            height: 205px;
+            min-width: 3ch;
+            color: var(--chart-muted);
+            font-size: .68rem;
+            font-variant-numeric: tabular-nums;
+            text-align: right;
         }
 
-        .chart-grid {
-            position: absolute;
-            left: 0;
-            right: 0;
-            border-top: 1px solid #171d20;
-        }
-
-        .chart-grid.one { top: 22%; }
-        .chart-grid.two { top: 50%; }
-        .chart-grid.three { top: 78%; }
-
-        #profitChart {
-            width: 100%;
-            height: 100%;
-            overflow: visible;
-        }
-
+        .chart-scale span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
+        .chart-scale::before { content: attr(data-width); visibility: hidden; white-space: nowrap; }
+        .chart-wrap { position: relative; height: clamp(180px, 31vw, 300px); min-width: 0; }
+        #profitChart { display: block; width: 100%; height: 100%; overflow: visible; }
+        .chart-gridline { stroke: var(--chart-grid); stroke-dasharray: 3 4; }
+        .chart-zero { stroke: var(--chart-muted); opacity: .55; }
+        #profitLine { stroke: var(--chart-accent); }
+        #chartGuide { stroke: var(--chart-accent); stroke-dasharray: 4 4; opacity: .65; }
+        #chartMarker { fill: var(--chart-accent); stroke: #102219; stroke-width: 2; }
+        .chart-targets { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+        .chart-targets button { min-width: 0; background: transparent; border-radius: 5px; cursor: pointer; touch-action: pan-y; }
+        .chart-targets button:focus-visible { outline: 2px solid var(--chart-accent); outline-offset: -2px; }
         .chart-tooltip {
             position: absolute;
-            z-index: 5;
+            z-index: 2;
             pointer-events: none;
-            opacity: 0;
-            transform: translate(-50%, -110%);
-            padding: 8px 10px;
-            border: 1px solid #26332d;
+            padding: .45rem .65rem;
+            border: 1px solid var(--chart-grid);
             border-radius: 10px;
-            background: #090d0b;
-            box-shadow: 0 10px 25px rgba(0,0,0,.35);
+            background: #13221a;
+            color: #ecfff4;
+            box-shadow: 0 8px 24px #0004;
             white-space: nowrap;
-            transition: opacity .12s ease;
+            font-size: .72rem;
         }
-
+        [data-nekko-theme="light"] .profit-figure {
+            --chart-grid: #cadbd1;
+            --chart-muted: #486255;
+            --chart-accent: #087849;
+            background: radial-gradient(ellipse at 50% 100%, #178f5213, transparent 68%), #f5faf7;
+        }
+        [data-nekko-theme="light"] .chart-tooltip {
+            background: #f7fdf9;
+            color: #173a2a;
+        }
+        .chart-tooltip strong { display: block; font-size: .8rem; }
         .month-labels {
+            grid-column: 2;
             display: grid;
-            grid-template-columns: repeat(12, 1fr);
-            margin-top: 7px;
-            color: #5f696e;
-            font-size: 9px;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            margin-top: .45rem;
+            color: var(--chart-muted);
+            font-size: clamp(.56rem, 1.2vw, .7rem);
             text-align: center;
         }
+        @media (max-width: 470px) {
+            .month-labels span:nth-child(even):not(:last-child) { visibility: hidden; }
+            .profit-chart-layout { column-gap: .35rem; }
+            .chart-scale { font-size: .58rem; }
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            #profitLine { animation: profit-line-in .65s ease-out both; }
+            #profitArea { animation: profit-area-in .5s ease-out both; }
+            @keyframes profit-line-in { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+            @keyframes profit-area-in { from { opacity: 0; } to { opacity: 1; } }
+        }
+        #profitLine { stroke-dasharray: 1; }
 
         .loading-pulse {
             animation: pulse 1.2s ease-in-out infinite;
@@ -329,39 +367,33 @@
 
             </div>
 
-            <div class="chart-wrap" id="chartArea">
-
-                <div class="chart-grid one"></div>
-                <div class="chart-grid two"></div>
-                <div class="chart-grid three"></div>
-
-                <svg id="profitChart" viewBox="0 0 1000 205" preserveAspectRatio="none">
-                    <defs>
-                        <linearGradient id="profitFill" x1="0" x2="0" y1="0" y2="1">
-                            <stop offset="0%" stop-color="#19D37B" stop-opacity=".17"/>
-                            <stop offset="100%" stop-color="#19D37B" stop-opacity="0"/>
-                        </linearGradient>
-                    </defs>
-
-                    <path id="profitArea" fill="url(#profitFill)" d=""></path>
-                    <path
-                        id="profitLine"
-                        fill="none"
-                        stroke="#19D37B"
-                        stroke-width="3"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        d=""
-                    ></path>
-
-                    <g id="profitPoints"></g>
-                </svg>
-
-                <div id="chartTooltip" class="chart-tooltip"></div>
-
-            </div>
-
-            <div id="monthLabels" class="month-labels"></div>
+            <figure class="profit-figure" aria-label="Lucro mensal em reais">
+                <div class="profit-chart-layout">
+                    <div id="chartScale" class="chart-scale" aria-hidden="true"></div>
+                    <div class="chart-wrap" id="chartArea">
+                        <svg id="profitChart" aria-hidden="true" focusable="false">
+                            <defs>
+                                <linearGradient id="profitFill" x1="0" x2="0" y1="0" y2="1">
+                                    <stop offset="0%" stop-color="#19D37B" stop-opacity=".24"/>
+                                    <stop offset="100%" stop-color="#19D37B" stop-opacity=".04"/>
+                                </linearGradient>
+                            </defs>
+                            <g id="chartGrid"></g>
+                            <path id="profitArea" fill="url(#profitFill)"></path>
+                            <path id="profitLine" fill="none" stroke-width="2.5" stroke-linecap="round" pathLength="1"></path>
+                            <g id="chartSelection" visibility="hidden">
+                                <line id="chartGuide"></line>
+                                <circle id="chartMarker" r="5"></circle>
+                            </g>
+                        </svg>
+                        <div id="chartTargets" class="chart-targets"></div>
+                        <div id="chartTooltip" class="chart-tooltip" aria-hidden="true" hidden>
+                            <span></span><strong></strong>
+                        </div>
+                    </div>
+                    <div id="monthLabels" class="month-labels" aria-hidden="true"></div>
+                </div>
+            </figure>
 
         </div>
 
