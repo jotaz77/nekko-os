@@ -117,18 +117,40 @@
         }
 
         .intro-logo {
-            width: 76px;
-            height: 76px;
+            display: block;
+            width: 96px;
+            height: 96px;
             margin: auto;
+            object-fit: contain;
+            filter: drop-shadow(0 0 18px rgba(25,211,123,.18));
+        }
+
+        .ceo-company-mark {
+            width: 48px;
+            height: 48px;
+            flex: 0 0 48px;
             display: grid;
             place-items: center;
-            border-radius: 23px;
-            border: 1px solid #294236;
-            color: var(--green);
-            background: #09100d;
-            font-size: 31px;
-            font-weight: 900;
-            box-shadow: 0 0 60px rgba(25,211,123,.13);
+            overflow: hidden;
+            border: 1px solid #2b3832;
+            border-radius: 15px;
+            background: #0b110e;
+            color: #19d37b;
+        }
+
+        .ceo-company-mark img {
+            width: 100%;
+            height: 100%;
+            padding: 4px;
+            object-fit: contain;
+        }
+
+        .ceo-company-mark [hidden] { display: none; }
+
+        [data-nekko-theme="light"] .ceo-company-mark {
+            border-color: #cbded1;
+            background: #fff;
+            color: #087849;
         }
 
         .intro-label {
@@ -337,7 +359,7 @@
 
 <div class="intro-overlay" id="ceoIntro" role="status" aria-label="Carregando o menu CEO">
     <div class="intro-content">
-        <div class="intro-logo">N</div>
+        <img class="intro-logo" src="../../../assets/img/nekko-ceo-loading.png" alt="" width="96" height="96" fetchpriority="high">
         <div class="intro-label">NEKKO CEO</div>
     </div>
 </div>
@@ -349,12 +371,12 @@
 
         <div class="flex items-center gap-4">
 
-            <div
-                class="w-12 h-12 rounded-[15px] bg-[#0B110E] border border-[#2B3832]
-                       grid place-items-center text-[#19D37B] font-black text-xl
-                       shadow-[0_0_30px_rgba(25,211,123,.07)]"
-            >
-                N
+            <div class="ceo-company-mark">
+                <svg id="ceoCompanyIcon" aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 21h18M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M10 21v-4h4v4M10 7h.01M14 7h.01M10 11h.01M14 11h.01"/>
+                </svg>
+                <img id="ceoCompanyLogo" hidden alt="" width="48" height="48" decoding="async">
             </div>
 
             <div>
