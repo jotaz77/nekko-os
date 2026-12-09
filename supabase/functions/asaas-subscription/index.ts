@@ -5,7 +5,7 @@ const production = Deno.env.get("ASAAS_BILLING_ENVIRONMENT") === "production";
 const environment = production ? "production" : "test";
 const keyName = production ? "ASAAS_API_KEY" : "ASAAS_SANDBOX_API_KEY";
 const base = production ? "https://api.asaas.com/v3" : "https://api-sandbox.asaas.com/v3";
-const protectedCompany = "063e1612-21cd-4cfc-b037-0980a8bb9f80";
+const gvcellCompany = "063e1612-21cd-4cfc-b037-0980a8bb9f80";
 const productionToken = Deno.env.get("ASAAS_WEBHOOK_TOKEN")?.trim();
 const configured = Boolean(Deno.env.get(keyName)) && (!production ||
   Boolean(productionToken && /^\S{32,255}$/.test(productionToken) &&
@@ -65,7 +65,7 @@ Deno.serve(async (request) => {
       if (prepared.error) throw prepared.error;
       companyId = prepared.data;
     }
-    if (typeof companyId !== "string" || !/^[0-9a-f-]{36}$/i.test(companyId) || companyId.toLowerCase() === protectedCompany) {
+    if (typeof companyId !== "string" || !/^[0-9a-f-]{36}$/i.test(companyId)) {
       return reply(action === "status" ? { enabled: false } : {}, action === "status" ? 200 : 403);
     }
 
@@ -73,14 +73,28 @@ Deno.serve(async (request) => {
       .select("id,name").eq("id", companyId).eq("owner_id", user.id).maybeSingle();
     if (companyError) throw companyError;
     if (!company) return reply({}, 403);
+    const isGvcell = company.id === gvcellCompany;
+    if (isGvcell && !production) return reply({ enabled: false }, action === "status" ? 200 : 403);
 
     const { data: rows, error: rowsError } = await db.from("company_subscriptions")
       .select("id,plan_id,status,amount,currency,next_payment_at,current_period_end,billing_provider,external_subscription_id,metadata")
-      .eq("company_id", company.id).in("status", openStatuses);
+      .eq("company_id", company.id).in("status", isGvcell ? [...openStatuses, "canceled"] : openStatuses);
     if (rowsError) throw rowsError;
-    const subscription = rows.find(row => row.billing_provider === "asaas" &&
+    const subscription = rows.find(row => row.status !== "canceled" && row.billing_provider === "asaas" &&
       row.metadata?.environment === environment &&
       (row.metadata?.source === "self_service" || (!production && row.metadata?.pilot === "asaas_one")));
+    const manualCycle = isGvcell
+      ? rows.find(row => row.billing_provider === "manual" && row.metadata?.source === "manual_pix_gvcell")
+      : null;
+    const renewalAvailableAt = [
+      manualCycle?.current_period_end,
+      ...rows.filter(row => isGvcell && row.status === "canceled" && row.metadata?.gvcell_renewal === true)
+        .map(row => row.current_period_end),
+    ].filter((value): value is string => typeof value === "string")
+      .sort((left, right) => Date.parse(right) - Date.parse(left))[0] ?? null;
+    const blockingRows = rows.filter(row => row.status !== "canceled" && row.id !== manualCycle?.id);
+    const canStart = blockingRows.length === 0 &&
+      (!renewalAvailableAt || Date.parse(renewalAvailableAt) <= Date.now());
     const externalId = subscription?.external_subscription_id;
     const linked = typeof externalId === "string" && /^sub_[a-z0-9_]+$/i.test(externalId);
     const canPay = linked && (subscription?.status === "pending" || subscription?.status === "past_due" ||
@@ -103,7 +117,9 @@ Deno.serve(async (request) => {
         plan_id: subscription.plan_id, status: subscription.status, amount: subscription.amount,
         currency: subscription.currency, next_payment_at: subscription.next_payment_at,
       } : null,
-      enabled: configured, sandbox: !production, canStart: rows.length === 0, canCancel: configured && linked,
+      enabled: configured, sandbox: !production, canStart,
+      allowedPlanCode: isGvcell ? "alta_demanda" : null, renewalAvailableAt,
+      canCancel: configured && linked,
       canContinue: configured && Boolean(canPay),
       });
     }
@@ -129,7 +145,7 @@ Deno.serve(async (request) => {
       return reply({ canceled: true });
     }
 
-    if (action !== "start" || rows.length) return reply({ error: "Já existe uma assinatura ou tentativa em andamento." }, 409);
+    if (action !== "start" || !canStart) return reply({ error: "Já existe uma assinatura ou tentativa em andamento." }, 409);
     const { data: onboarding, error: onboardingError } = await db.from("billing_onboarding")
       .select("completed_at").eq("company_id", company.id).maybeSingle();
     if (onboardingError) throw onboardingError;
@@ -143,15 +159,15 @@ Deno.serve(async (request) => {
 
     if (typeof planId !== "string" || !/^[0-9a-f-]{36}$/i.test(planId)) return reply({}, 400);
     const { data: plan, error: planError } = await db.from("subscription_plans")
-      .select("id,name,amount").eq("id", planId).eq("billing_interval", "month")
+      .select("id,name,amount,code").eq("id", planId).eq("billing_interval", "month")
       .eq("currency", "BRL").eq("active", true).gt("amount", 0).maybeSingle();
     if (planError) throw planError;
-    if (!plan) return reply({ error: "Plano indisponível." }, 400);
+    if (!plan || (isGvcell && plan.code !== "alta_demanda")) return reply({ error: "Plano indisponível." }, 400);
 
     const { data: attempt, error: reserveError } = await db.from("company_subscriptions").insert({
       company_id: company.id, plan_id: plan.id, billing_provider: "asaas", status: "pending",
       amount: plan.amount, currency: "BRL", billing_method: null,
-      metadata: { environment, source: "self_service" },
+      metadata: { environment, source: "self_service", ...(isGvcell ? { gvcell_renewal: true } : {}) },
     }).select("id").single();
     if (reserveError?.code === "23505") return reply({ error: "Já existe uma tentativa em andamento." }, 409);
     if (reserveError) throw reserveError;
