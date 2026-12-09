@@ -1016,6 +1016,13 @@ document.addEventListener(
 
 
             context = result.context;
+            const usage = await window.NekkoPlanUsage.load(context.company.id);
+            if (usage?.plan === "baixa_demanda") {
+                document.getElementById("storeFilter").closest(".w-full").classList.add("hidden");
+                for (const id of ["partsCostRevenue", "osNetRevenue", "salesCost", "salesNetRevenue", "salesMargin"]) {
+                    document.getElementById(id)?.closest('[class*="rounded-3xl"]')?.classList.add("hidden");
+                }
+            }
 
             await loadStores();
             
