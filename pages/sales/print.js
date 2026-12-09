@@ -291,48 +291,19 @@ function preencherNota() {
     
     if (customerInfo) {
     
-        const customerParts = [];
-    
-    
-        if (sale.customer_name) {
-    
-            customerParts.push(
-                `<p>
-                    <strong>Cliente:</strong>
-                    ${sale.customer_name}
-                </p>`
-            );
-    
+        customerInfo.replaceChildren();
+        for (const [label, value] of [
+            ["Cliente", sale.customer_name],
+            ["CPF/CNPJ", sale.customer_document],
+            ["CEP", sale.customer_zip_code]
+        ]) {
+            if (!value) continue;
+            const item = document.createElement("p");
+            const heading = document.createElement("strong");
+            heading.textContent = label + ":";
+            item.append(heading, " " + value);
+            customerInfo.append(item);
         }
-    
-    
-        if (sale.customer_document) {
-    
-            customerParts.push(
-                `<p>
-                    <strong>CPF/CNPJ:</strong>
-                    ${sale.customer_document}
-                </p>`
-            );
-    
-        }
-    
-    
-        if (sale.customer_zip_code) {
-    
-            customerParts.push(
-                `<p>
-                    <strong>CEP:</strong>
-                    ${sale.customer_zip_code}
-                </p>`
-            );
-    
-        }
-    
-    
-        customerInfo.innerHTML =
-            customerParts.join("");
-    
     }
 
     // =====================================
