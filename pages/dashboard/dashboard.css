@@ -95,3 +95,22 @@
 }
 .dashboard-metric-grid h2 { font-variant-numeric: tabular-nums; }
 .dashboard-metric-grid > div.cursor-pointer:hover { border-color: var(--dash-accent); }
+
+.dashboard-sales-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .7rem;
+    margin-bottom: 1rem;
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--dash-line);
+    background: var(--dash-panel);
+    border-radius: 1.05rem;
+}
+.dashboard-sales-heading h2 { font-size: 1.15rem; font-weight: 750; }
+.dashboard-sales-periods { display: flex; flex-wrap: wrap; gap: .35rem; }
+.dashboard-sales-periods button[aria-pressed="true"] {
+    border-color: var(--dash-accent);
+    color: var(--dash-accent);
+}
