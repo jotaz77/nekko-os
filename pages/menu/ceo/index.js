@@ -798,165 +798,133 @@ function renderMonthlyResult(current, previous) {
 // GRÁFICO
 // ======================================================
 
+let profitChartObserver;
+
 function renderProfitChart(months) {
-
-    const values =
-        months.map(month =>
-            Number(month.total || 0)
-        );
-
-    const svgWidth = 1000;
-    const svgHeight = 205;
-
-    const paddingX = 18;
-    const paddingY = 17;
-
-    const max =
-        Math.max(
-            ...values.map(value => Math.abs(value)),
-            1
-        );
-
-
-    const min =
-        Math.min(
-            ...values,
-            0
-        );
-
-
-    const range =
-        Math.max(max - min, 1);
-
-
-    const points =
-        values.map((value, index) => {
-
-            const x =
-                paddingX +
-                (index * (svgWidth - paddingX * 2) / 11);
-
-            const y =
-                svgHeight -
-                paddingY -
-                ((value - min) / range) *
-                (svgHeight - paddingY * 2);
-
-            return {
-                x,
-                y,
-                value
-            };
-
-        });
-
-
-    const line =
-        points.map(
-            (point, index) =>
-                `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`
-        ).join(" ");
-
-
-    const area =
-        `${line}
-         L ${points[points.length - 1].x} ${svgHeight}
-         L ${points[0].x} ${svgHeight}
-         Z`;
-
-
-    document.getElementById("profitLine").setAttribute(
-        "d",
-        line
-    );
-
-    document.getElementById("profitArea").setAttribute(
-        "d",
-        area
-    );
-
-
-    document.getElementById("profitPoints").innerHTML =
-        points.map(
-            (point, index) => `
-                <circle
-                    data-index="${index}"
-                    cx="${point.x}"
-                    cy="${point.y}"
-                    r="4"
-                    fill="#0A0F0C"
-                    stroke="#19D37B"
-                    stroke-width="2"
-                    style="cursor:pointer"
-                ></circle>
-            `
-        ).join("");
-
-
-    const circles =
-        document.querySelectorAll(
-            "#profitPoints circle"
-        );
-
-
-    const chartArea =
-        document.getElementById("chartArea");
-
-    const tooltip =
-        document.getElementById("chartTooltip");
-
-
-    circles.forEach(circle => {
-
-        circle.addEventListener("mouseenter", () => {
-
-            const index =
-                Number(circle.dataset.index);
-
-            const point =
-                points[index];
-
-            const rect =
-                chartArea.getBoundingClientRect();
-
-            const x =
-                (point.x / svgWidth) *
-                rect.width;
-
-
-            const y =
-                (point.y / svgHeight) *
-                rect.height;
-
-
-            tooltip.style.left =
-                `${x}px`;
-
-            tooltip.style.top =
-                `${y}px`;
-
-            tooltip.innerHTML = `
-                <div class="text-[9px] text-[#7F8A90]">
-                    ${MONTHS[index]}
-                </div>
-                <div class="text-[11px] font-bold text-white mt-1">
-                    ${formatCurrency(point.value)}
-                </div>
-            `;
-
-            tooltip.style.opacity = "1";
-
-        });
-
-
-        circle.addEventListener("mouseleave", () => {
-
-            tooltip.style.opacity = "0";
-
-        });
-
+    const chart = document.getElementById("profitChart");
+    const plot = document.getElementById("chartArea");
+    const scale = document.getElementById("chartScale");
+    const grid = document.getElementById("chartGrid");
+    const targets = document.getElementById("chartTargets");
+    const selection = document.getElementById("chartSelection");
+    const guide = document.getElementById("chartGuide");
+    const marker = document.getElementById("chartMarker");
+    const tooltip = document.getElementById("chartTooltip");
+    const monthText = tooltip.querySelector("span");
+    const valueText = tooltip.querySelector("strong");
+    const values = months.map(month => {
+        const value = Number(month.total);
+        return Number.isFinite(value) ? value : 0;
     });
+    const low = Math.min(0, ...values);
+    const high = Math.max(0, ...values);
+    const step = Math.pow(10, Math.floor(Math.log10(Math.max(1, high - low) / 3)));
+    const min = Math.floor(low / step) * step;
+    const max = Math.ceil(high / step) * step || (low === 0 ? 1 : 0);
+    const ticks = min < 0 && max > 0 ? [max, 0, min] : [max, (min + max) / 2, min];
+    const compact = new Intl.NumberFormat("pt-BR", {
+        notation: "compact", maximumFractionDigits: 1
+    });
+    const labels = ticks.map(value => {
+        const label = document.createElement("span");
+        label.textContent = compact.format(value);
+        return label;
+    });
+    scale.replaceChildren(...labels);
+    scale.dataset.width = labels.reduce((longest, label) =>
+        label.textContent.length > longest.length ? label.textContent : longest, "");
 
+    let points = [];
+    let activeIndex = null;
+
+    function show(index) {
+        const point = points[index];
+        if (!point) return;
+        activeIndex = index;
+        const { x, y } = point;
+        guide.setAttribute("x1", x);
+        guide.setAttribute("x2", x);
+        marker.setAttribute("cx", x);
+        marker.setAttribute("cy", y);
+        selection.setAttribute("visibility", "visible");
+
+        monthText.textContent = MONTHS[index];
+        valueText.textContent = formatCurrency(values[index]);
+        tooltip.hidden = false;
+        const maxLeft = Math.max(0, plot.clientWidth - tooltip.offsetWidth);
+        const left = Math.min(maxLeft, Math.max(0, x - tooltip.offsetWidth / 2));
+        const top = y > tooltip.offsetHeight + 12 ? y - tooltip.offsetHeight - 8 : y + 10;
+        tooltip.style.left = `${left}px`;
+        tooltip.style.top = `${Math.min(top, plot.clientHeight - tooltip.offsetHeight)}px`;
+    }
+
+    function clear() {
+        activeIndex = null;
+        selection.setAttribute("visibility", "hidden");
+        tooltip.hidden = true;
+    }
+
+    function draw() {
+        const width = plot.clientWidth;
+        const height = plot.clientHeight;
+        if (!width || !height) return;
+        const pad = 10;
+        const yOf = value => pad + (max - value) / (max - min) * (height - 2 * pad);
+        chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
+        points = values.map((value, index) => ({
+            x: (index + .5) / values.length * width,
+            y: yOf(value)
+        }));
+        grid.replaceChildren(...ticks.map((value, index) => {
+            const y = yOf(value);
+            labels[index].style.top = `${y}px`;
+            const rule = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            rule.setAttribute("x1", "0");
+            rule.setAttribute("x2", width);
+            rule.setAttribute("y1", y);
+            rule.setAttribute("y2", y);
+            rule.setAttribute("class", value === 0 ? "chart-zero" : "chart-gridline");
+            return rule;
+        }));
+        const line = points.map((point, index) => {
+            if (!index) return `M ${point.x} ${point.y}`;
+            const previous = points[index - 1];
+            const middle = (previous.x + point.x) / 2;
+            return `C ${middle} ${previous.y}, ${middle} ${point.y}, ${point.x} ${point.y}`;
+        }).join(" ");
+        const baseline = yOf(0);
+        document.getElementById("profitLine").setAttribute("d", line);
+        document.getElementById("profitArea").setAttribute("d",
+            `${line} L ${points.at(-1).x} ${baseline} L ${points[0].x} ${baseline} Z`);
+        guide.setAttribute("y1", pad);
+        guide.setAttribute("y2", height - pad);
+        if (activeIndex !== null) show(activeIndex);
+    }
+
+    targets.replaceChildren(...values.map((value, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("aria-label", `${MONTHS[index]}: ${formatCurrency(value)}`);
+        button.addEventListener("pointerenter", event => {
+            if (event.pointerType !== "touch") show(index);
+        });
+        button.addEventListener("focus", () => show(index));
+        button.addEventListener("click", () => show(index));
+        button.addEventListener("blur", clear);
+        button.addEventListener("keydown", event => {
+            if (event.key === "Escape") clear();
+        });
+        return button;
+    }));
+    plot.onpointerleave = event => {
+        if (event.pointerType !== "touch" && !targets.contains(document.activeElement)) clear();
+    };
+    profitChartObserver?.disconnect();
+    if ("ResizeObserver" in window) {
+        profitChartObserver = new ResizeObserver(draw);
+        profitChartObserver.observe(plot);
+    }
+    draw();
 }
 
 
