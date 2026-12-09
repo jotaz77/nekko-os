@@ -98,9 +98,18 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         renderUser(context);
-        renderCeoMenu();
+        const usage = await window.NekkoPlanUsage.load(context.company.id);
+        window.NekkoPlanUsage.render(usage);
+        renderCeoMenu(usage?.plan);
 
-        await loadCeoIndicators();
+        const indicators = document.getElementById("ceoFinancialIndicators");
+        if (usage?.plan === "baixa_demanda") {
+            indicators.hidden = true;
+            indicators.classList.add("hidden");
+        } else {
+            await loadCeoIndicators();
+        }
+        if (usage?.plan === "alta_demanda") await loadStoreComparison();
 
         if (window.lucide) {
             lucide.createIcons();
@@ -161,14 +170,17 @@ function renderUser(ctx) {
 // MENU CEO
 // ======================================================
 
-function renderCeoMenu() {
+function renderCeoMenu(plan) {
 
     const grid = document.getElementById("menuGrid");
 
     if (!grid)
         return;
 
-    grid.innerHTML = MODULES.map(module => {
+    grid.innerHTML = MODULES
+        .filter(module => plan !== "baixa_demanda" ||
+            !/\/(quotes|dealer-service-orders)\//.test(module.href || ""))
+        .map(module => {
 
         const href = module.href || "#";
         const action = module.action
@@ -235,7 +247,10 @@ function renderNormalMenu() {
     if (!grid)
         return;
 
-    grid.innerHTML = MODULES.map(module => {
+    grid.innerHTML = MODULES
+        .filter(module => plan !== "baixa_demanda" ||
+            !/\/(quotes|dealer-service-orders)\//.test(module.href || ""))
+        .map(module => {
 
         const href = module.href || "#";
         const action = module.action
@@ -959,4 +974,21 @@ function formatCurrency(value) {
         }
     );
 
+}
+
+async function loadStoreComparison() {
+    const section = document.getElementById("storeComparison");
+    section.hidden = false;
+    const { data, error } = await supabaseClient.rpc("nekko_store_comparison", { p_company: context.company.id });
+    const status = section.querySelector("[role=status]");
+    if (error || !data?.length) {
+        status.textContent = error ? "Não foi possível comparar as lojas." : "Nenhuma loja ativa para comparar.";
+        return;
+    }
+    const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+    section.querySelector("ul").replaceChildren(...data.map(store => {
+        const item = document.createElement("li");
+        item.textContent = `${store.store_name} · ${store.orders_created} OS criadas · ${currency.format(store.sales_total)} em vendas`;
+        return item;
+    }));
 }
