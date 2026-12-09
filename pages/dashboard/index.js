@@ -8,6 +8,15 @@ let context = null;
 let salesPeriod = "today";
 let osPeriod = "today";
 let storeId = "all";
+let dashboardRequest = 0;
+let dashboardLoading = false;
+let performanceRequest = 0;
+let performanceRows = [];
+let editedSale = null;
+const dashboardElement = id => document.getElementById(id);
+const brMonth = new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" });
+const countFormat = new Intl.NumberFormat("pt-BR");
+const runningCounters = new WeakMap();
 
 
 // =========================================
@@ -233,6 +242,9 @@ async function loadStores() {
 // =========================================
 
 async function loadDashboard() {
+    const request = ++dashboardRequest;
+    dashboardLoading = true;
+    if (dashboardElement("salesDialog").open) renderDashboardSales();
 
     try {
 
@@ -244,6 +256,8 @@ async function loadDashboard() {
                 storeId
             );
 
+        if (request !== dashboardRequest) return;
+        dashboardLoading = false;
         window.dashboardData =
             data;
 
@@ -252,6 +266,11 @@ async function loadDashboard() {
     }
 
     catch (error) {
+        if (request !== dashboardRequest) return;
+        dashboardLoading = false;
+        if (dashboardElement("salesDialog").open) {
+            dashboardElement("salesTable").replaceChildren(dashboardText("p", "Não foi possível carregar as vendas.", "dashboard-muted"));
+        }
 
         console.error(
             "Erro ao carregar dashboard:",
@@ -275,17 +294,16 @@ function renderDashboard(data) {
     // Faturamento de OS entregue
     // -----------------------------
 
-    document.getElementById("osRevenue").textContent =
-        formatCurrency(data.osRevenue);
+    animateValue(dashboardElement("osRevenue"), data.osRevenue);
 
     const partsCostElement = document.getElementById("partsCostRevenue");
     if (partsCostElement) {
-        partsCostElement.textContent = formatCurrency(data.partsCost);
+        animateValue(partsCostElement, data.partsCost);
     }
 
     const osNetRevenueElement = document.getElementById("osNetRevenue");
     if (osNetRevenueElement) {
-        osNetRevenueElement.textContent = formatCurrency(data.osNetRevenue);
+        animateValue(osNetRevenueElement, data.osNetRevenue);
     }
 
     const osNetCaption = document.getElementById("osNetCaption");
@@ -302,16 +320,13 @@ function renderDashboard(data) {
     // Vendas
     // -----------------------------
     
-    document.getElementById("salesRevenue").textContent =
-        formatCurrency(data.salesRevenue);
+    animateValue(dashboardElement("salesRevenue"), data.salesRevenue);
     
     
-    document.getElementById("salesCost").textContent =
-        formatCurrency(data.salesCost);
+    animateValue(dashboardElement("salesCost"), data.salesCost);
     
     
-    document.getElementById("salesNetRevenue").textContent =
-        formatCurrency(data.salesNetRevenue);
+    animateValue(dashboardElement("salesNetRevenue"), data.salesNetRevenue);
     
     
     document.getElementById("salesMargin").textContent =
@@ -322,204 +337,187 @@ function renderDashboard(data) {
         `${data.salesCount} vendas registradas`;
 
 
-    // -----------------------------
-    // Lista de vendas
-    // -----------------------------
+    if (dashboardElement("salesDialog").open) renderDashboardSales();
+}
 
-    const salesContainer =
-        document.getElementById("salesTable");
-
-
-    salesContainer.innerHTML = "";
-
-
-    if (!data.sales.length) {
-
-        salesContainer.innerHTML = `
-            <div class="
-                text-center
-                text-slate-500
-                py-8
-            ">
-                Nenhuma venda encontrada neste período.
-            </div>
-        `;
-
+function animateValue(element, target, format = formatCurrency) {
+    const value = Number(target) || 0;
+    const previous = Number(element.dataset.value) || 0;
+    element.dataset.value = value;
+    cancelAnimationFrame(runningCounters.get(element));
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || value === previous) {
+        element.textContent = format(value);
+        return;
     }
+    const startedAt = performance.now();
+    const tick = now => {
+        const progress = Math.min((now - startedAt) / 520, 1);
+        element.textContent = format(previous + (value - previous) * (1 - (1 - progress) ** 3));
+        if (progress < 1) runningCounters.set(element, requestAnimationFrame(tick));
+    };
+    runningCounters.set(element, requestAnimationFrame(tick));
+}
 
-    else {
+function dashboardText(tag, text, className = "") {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    element.className = className;
+    return element;
+}
 
-        data.sales.forEach(sale => {
+function dashboardAction(name, handler, className = "") {
+    const button = dashboardText("button", name, "dashboard-button " + className);
+    button.type = "button";
+    button.addEventListener("click", handler);
+    return button;
+}
 
-               salesContainer.innerHTML += `
+function renderDashboardSales() {
+    const list = dashboardElement("salesTable");
+    const sales = dashboardLoading ? null : window.dashboardData?.sales;
+    if (!sales?.length) {
+        list.replaceChildren(dashboardText("p", sales ? "Nenhuma venda encontrada neste período." : "Carregando vendas…", "dashboard-muted"));
+        return;
+    }
+    const canEdit = context.membership?.role === Roles.CEO || context.role === Roles.CEO;
+    list.replaceChildren(...sales.map(sale => {
+        const card = dashboardText("article", "", "dashboard-sale");
+        const details = document.createElement("div");
+        const items = (sale.items || []).map(item => item.product_name).filter(Boolean);
+        details.append(
+            dashboardText("p", items.join(" · ") || sale.product_name || "Venda sem produtos detalhados"),
+            dashboardText("p", new Date(sale.created_at).toLocaleString("pt-BR"), "dashboard-muted")
+        );
+        if (sale.customer_name) details.append(dashboardText("p", sale.customer_name, "dashboard-muted"));
+        const actions = dashboardText("div", "", "dashboard-toolbar");
+        actions.append(dashboardAction("Imprimir", () => printSale(sale.id)));
+        if (canEdit) actions.append(dashboardAction("Editar cliente", () => openSaleEdit(sale)));
+        actions.append(dashboardAction("Excluir", () => deleteSale(sale.id), "dashboard-sale-delete"));
+        card.append(details, dashboardText("strong", formatCurrency(sale.total_price)), actions);
+        return card;
+    }));
+}
 
-                    <div class="
-                        flex
-                        items-center
-                        justify-between
-                        gap-4
-                        bg-[#0F1411]
-                        border
-                        border-[#29322C]
-                        rounded-2xl
-                        px-5
-                        py-4
-                    ">
-                
-                        <!-- INFORMAÇÕES DA VENDA -->
-                
-                        <div class="min-w-0">
+function openSaleEdit(sale) {
+    const form = dashboardElement("saleCustomerForm");
+    editedSale = sale;
+    for (const field of form.querySelectorAll("input")) field.value = sale[field.name] || "";
+    dashboardElement("saleEditStatus").textContent = "";
+    dashboardElement("saleEditDialog").showModal();
+}
 
-                            ${
-                                sale.items && sale.items.length > 0
-                        
-                                    ? sale.items.map(
-                                        item => `
-                                            <p
-                                                class="
-                                                    font-semibold
-                                                    text-white
-                                                    truncate
-                                                "
-                                            >
-                                                ${item.product_name}
-                                            </p>
-                                        `
-                                    ).join("")
-                        
-                                    : `
-                                        <p
-                                            class="
-                                                font-semibold
-                                                text-white
-                                                truncate
-                                            "
-                                        >
-                                            Venda sem produtos
-                                        </p>
-                                    `
-                            }
-                        
-                        </div>
-                
-                
-                            <p class="
-                                text-xs
-                                text-slate-500
-                                mt-1
-                            ">
-                
-                                ${new Date(
-                                    sale.created_at
-                                ).toLocaleString(
-                                    "pt-BR"
-                                )}
-                
-                            </p>
-                
-                        </div>
-                
-                
-                        <!-- AÇÕES + VALOR -->
+async function saveSaleCustomer(event) {
+    event.preventDefault();
+    if (!editedSale) return;
+    const form = event.currentTarget;
+    const updates = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim() || null]));
+    const status = dashboardElement("saleEditStatus");
+    const documentLength = updates.customer_document?.replace(/\D/g, "").length;
+    const zipLength = updates.customer_zip_code?.replace(/\D/g, "").length;
+    if ((updates.customer_document && ![11, 14].includes(documentLength)) || (updates.customer_zip_code && zipLength !== 8)) {
+        status.textContent = "Confira o CPF/CNPJ ou o CEP informado.";
+        return;
+    }
+    const sale = editedSale;
+    const printTab = event.submitter?.value === "print" ? window.open("about:blank", "_blank") : null;
+    if (printTab) printTab.opener = null;
+    const buttons = [...form.querySelectorAll("button[type=submit]")];
+    buttons.forEach(button => button.disabled = true);
+    status.textContent = "Salvando…";
+    try {
+        const updateQuery = supabaseClient.from("sales").update(updates)
+            .eq("id", sale.id).eq("company_id", context.company.id);
+        const scopedQuery = sale.store_id ? updateQuery.eq("store_id", sale.store_id) : updateQuery.is("store_id", null);
+        const { error } = await scopedQuery.select("id").single();
+        if (error) throw error;
+        Object.assign(sale, updates);
+        dashboardElement("saleEditDialog").close();
+        renderDashboardSales();
+        if (printTab) printTab.location.href = new URL(`../sales/print.html?id=${encodeURIComponent(sale.id)}`, location.href).href;
+    } catch {
+        printTab?.close();
+        status.textContent = "Não foi possível salvar os dados do cliente. Tente novamente.";
+    } finally {
+        buttons.forEach(button => button.disabled = false);
+    }
+}
 
-                        <div class="
-                            flex
-                            items-center
-                            gap-2
-                            shrink-0
-                        ">
-                        
-                            <!-- IMPRIMIR -->
-                        
-                            <button
-                                type="button"
-                                onclick="printSale('${sale.id}')"
-                                class="
-                                    inline-flex
-                                    items-center
-                                    justify-center
-                                    w-9
-                                    h-9
-                                    rounded-xl
-                                    border
-                                    border-[#29322C]
-                                    bg-[#141A16]
-                                    text-slate-400
-                                    hover:text-white
-                                    hover:border-slate-500
-                                    transition
-                                "
-                                title="Imprimir venda"
-                            >
-                        
-                                <i
-                                    data-lucide="printer"
-                                    class="w-4 h-4"
-                                ></i>
-                        
-                            </button>
-                        
-                        
-                            <!-- EXCLUIR -->
-                        
-                            <button
-                                type="button"
-                                onclick="deleteSale('${sale.id}')"
-                                class="
-                                    inline-flex
-                                    items-center
-                                    justify-center
-                                    w-9
-                                    h-9
-                                    rounded-xl
-                                    border
-                                    border-[#29322C]
-                                    bg-[#141A16]
-                                    text-slate-400
-                                    hover:text-red-400
-                                    hover:border-red-400/40
-                                    transition
-                                "
-                                title="Excluir venda"
-                            >
-                        
-                                <i
-                                    data-lucide="trash-2"
-                                    class="w-4 h-4"
-                                ></i>
-                        
-                            </button>
-                        
-                        
-                            <!-- VALOR -->
-                        
-                            <p class="
-                                font-semibold
-                                text-purple-400
-                                ml-2
-                                whitespace-nowrap
-                            ">
-                        
-                                ${formatCurrency(
-                                    sale.total_price
-                                )}
-                        
-                            </p>
-                        
-                        </div>
-                
-                    </div>
-                
-                `;
+function metricValue(row, metric) {
+    return metric === "revenue"
+        ? Number(row.sales_total) + Number(row.os_total)
+        : Number(row[metric]);
+}
 
+function renderPerformanceBars(rows, container, metric, comparison = false) {
+    const values = rows.map(row => metricValue(row, metric));
+    const max = Math.max(1, ...values.map(Math.abs));
+    const format = metric.endsWith("_count") ? value => countFormat.format(Math.round(value)) : formatCurrency;
+    container.replaceChildren(...rows.map((row, index) => {
+        const item = dashboardText("div", "", comparison ? "dashboard-compare-column" : "dashboard-performance-row");
+        const label = brMonth.format(new Date(row.month_start + "T00:00:00Z"));
+        const caption = dashboardText(comparison ? "small" : "span", comparison && index === 1 ? `${label} · até hoje` : label);
+        const track = dashboardText("div", "", "dashboard-bar-track");
+        track.setAttribute("aria-hidden", "true");
+        const fill = dashboardText("span", "", "dashboard-bar-fill");
+        fill.style.setProperty(comparison ? "--bar-height" : "--bar-width", `${Math.abs(values[index]) / max * 100}%`);
+        const value = dashboardText("strong", format(0));
+        track.append(fill);
+        item.append(caption, track, value);
+        animateValue(value, values[index], format);
+        return item;
+    }));
+}
+
+function renderPerformance() {
+    renderPerformanceBars(performanceRows, dashboardElement("performanceBars"), dashboardElement("performanceMetric").value);
+}
+
+async function loadPerformance() {
+    const request = ++performanceRequest;
+    const comparison = dashboardElement("dashboardComparisonBars");
+    const status = dashboardElement("performanceStatus");
+    performanceRows = [];
+    comparison.replaceChildren(dashboardText("p", "Carregando comparativo…", "dashboard-muted"));
+    dashboardElement("performanceBars").replaceChildren();
+    status.textContent = "Carregando desempenho…";
+    try {
+        const { data, error } = await supabaseClient.rpc("get_dashboard_performance", {
+            p_company: context.company.id, p_store: storeId === "all" ? null : storeId
         });
-
+        if (request !== performanceRequest) return;
+        if (error) throw error;
+        performanceRows = data || [];
+        renderPerformanceBars(performanceRows.slice(-2), comparison, "revenue", true);
+        if (dashboardElement("performanceDialog").open) renderPerformance();
+        status.textContent = "";
+    } catch (error) {
+        if (request !== performanceRequest) return;
+        status.textContent = "Não foi possível carregar o desempenho.";
+        comparison.replaceChildren(dashboardText("p", status.textContent, "dashboard-muted"));
     }
+}
 
-    // ATUALIZAR ÍCONES
-    lucide.createIcons();
-
-    }
+function setupDashboardDialogs() {
+    const sales = dashboardElement("salesDialog");
+    const performanceDialog = dashboardElement("performanceDialog");
+    dashboardElement("openSales").addEventListener("click", () => {
+        renderDashboardSales();
+        sales.showModal();
+    });
+    dashboardElement("openPerformance").addEventListener("click", () => {
+        renderPerformance();
+        performanceDialog.showModal();
+    });
+    dashboardElement("showSalePayments").addEventListener("click", () => {
+        sales.close();
+        openSalesPaymentModal();
+    });
+    dashboardElement("saleCustomerForm").addEventListener("submit", saveSaleCustomer);
+    dashboardElement("performanceMetric").addEventListener("change", renderPerformance);
+    document.querySelectorAll("[data-close-dashboard]").forEach(button => {
+        button.addEventListener("click", () => button.closest("dialog").close());
+    });
+}
 
 // =========================================
 // MODAL — VENDAS POR PAGAMENTO
@@ -971,6 +969,7 @@ async function deleteSale(id) {
         );
 
 
+        loadPerformance();
         await loadDashboard();
 
     }
@@ -1024,7 +1023,9 @@ document.addEventListener(
                 }
             }
 
+            setupDashboardDialogs();
             await loadStores();
+            loadPerformance();
             
             await loadDashboard();
 
@@ -1105,7 +1106,8 @@ document.addEventListener(
             
                         storeId =
                             event.target.value;
-            
+
+                        loadPerformance();
                         loadDashboard();
             
                     }
