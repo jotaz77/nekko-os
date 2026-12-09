@@ -218,7 +218,8 @@
                 </div>
 
             `;
-            if (billing.enabled && billing.canStart && plan.billing_interval === "month") {
+            if (billing.enabled && billing.canStart && plan.billing_interval === "month" &&
+                (!billing.allowedPlanCode || plan.code === billing.allowedPlanCode)) {
                 const form = document.createElement("form");
                 form.className = "sandbox-signup";
                 const label = document.createElement("label");
@@ -253,6 +254,11 @@
             grid.appendChild(card);
         });
 
+        if (billing.enabled && billing.renewalAvailableAt && Date.parse(billing.renewalAvailableAt) > Date.now()) {
+            const date = new Date(billing.renewalAvailableAt).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+            setState(`Seu ciclo está pago. A renovação pelo Asaas ficará disponível em ${date}.`);
+            return;
+        }
         setState(billing.enabled
             ? (billing.sandbox ? "Ambiente de teste Asaas." :
                 billingOnly && billing.canContinue ? "Aguardando pagamento. Após pagar, volte aqui e clique em Já paguei, verificar." :
