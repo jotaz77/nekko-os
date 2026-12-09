@@ -150,7 +150,7 @@ Deno.serve(async (request) => {
 
     const { data: attempt, error: reserveError } = await db.from("company_subscriptions").insert({
       company_id: company.id, plan_id: plan.id, billing_provider: "asaas", status: "pending",
-      amount: plan.amount, currency: "BRL", billing_method: "boleto",
+      amount: plan.amount, currency: "BRL", billing_method: null,
       metadata: { environment, source: "self_service" },
     }).select("id").single();
     if (reserveError?.code === "23505") return reply({ error: "Já existe uma tentativa em andamento." }, 409);
@@ -179,7 +179,7 @@ Deno.serve(async (request) => {
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo",
       year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     const response = await asaas("/subscriptions", "POST", {
-      customer: customer.id, billingType: "BOLETO", value: Number(plan.amount),
+      customer: customer.id, billingType: "UNDEFINED", value: Number(plan.amount),
       nextDueDate: today, cycle: "MONTHLY", description: "NEKKO OS — " + plan.name,
       externalReference: attempt.id,
     });
