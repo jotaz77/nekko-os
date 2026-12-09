@@ -19,6 +19,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     context = result.context;
     const params = new URLSearchParams(window.location.search);
     editingId = params.get("id");
+    if (!editingId) {
+        const usage = await window.NekkoPlanUsage.load(context.company.id);
+        window.NekkoPlanUsage.render(usage);
+        if (usage?.plan === "baixa_demanda") {
+            document.querySelector('#orderType option[value="dealer"]')?.remove();
+        }
+        if (usage?.limit && usage.remaining === 0) {
+            document.getElementById("btnCreate").disabled = true;
+            showMessage("Limite semanal de OS atingido. Você ainda pode editar as ordens existentes.", "error");
+            return;
+        }
+    }
     if (!editingId && params.has("quote")) {
         openingQuote = true;
         const submit = document.getElementById("btnCreate");
