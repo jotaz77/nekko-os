@@ -7,8 +7,16 @@ let context = null;
 
 let inventoryProducts = [];
 let editingProductId = null;
-let productSearchTerm = "";
+const pageSize = 24;
+let currentPage = 1;
+let pageCount = 1;
+let searchTimer;
+let request;
+let inventoryStores = [];
+let canManageInventory = false;
 
+const inventoryElement = id => document.getElementById(id);
+const inventoryNumber = new Intl.NumberFormat("pt-BR");
 
 // =========================================
 // INICIALIZAÇÃO
@@ -44,54 +52,18 @@ document.addEventListener(
                 result.context;
 
 
-            // ---------------------------------
-            // Segurança visual
-            // ---------------------------------
-
-            if (
-                context.role !== Roles.CEO
-            ) {
-
-                alert(
-                    "Acesso permitido somente ao CEO."
-                );
-
-                window.location.href =
-                    "../menu/index.html";
-
+            canManageInventory = context.membership?.role === Roles.CEO || context.role === Roles.CEO;
+            if (!canManageInventory && (!context.store?.id || !context.permissions?.includes("inventory.view"))) {
+                alert("Sua conta não tem permissão para visualizar o estoque.");
+                window.location.href = "../menu/index.html";
                 return;
-
             }
 
-
-            // ---------------------------------
-            // Nome da loja
-            // ---------------------------------
-
-            renderStoreName();
-
-
-            // ---------------------------------
-            // Carregar estoque
-            // ---------------------------------
-
+            inventoryElement("newProductButton").hidden = !canManageInventory;
             await setupInventoryStoreFilter();
-
-
-            // ---------------------------------
-            // Carregar estoque
-            // ---------------------------------
-            
+            setupInventoryControls();
+            if (canManageInventory) setupProductModal();
             await loadInventory();
-            
-            
-            // ---------------------------------
-            // Modal
-            // ---------------------------------
-            
-            setupProductModal();
-            setupProductSearch();
-
 
             // ---------------------------------
             // Ícones
@@ -128,363 +100,117 @@ document.addEventListener(
 // LOJA
 // =========================================
 
-function renderStoreName() {
-
-    const element =
-        document.getElementById(
-            "storeName"
-        );
-
-
-    if (
-        context.store
-    ) {
-
-        element.textContent =
-            context.store.name;
-
-        return;
-
-    }
-
-
-    element.textContent =
-        "Todas as lojas";
-
+function setInventoryLoading(loading) {
+    const container = inventoryElement("productsContainer");
+    container.setAttribute("aria-busy", String(loading));
+    container.inert = loading;
+    inventoryElement("inventoryPrevious").disabled = loading || currentPage <= 1;
+    inventoryElement("inventoryNext").disabled = loading || currentPage >= pageCount;
 }
 
-
-// =========================================
-// CARREGAR ESTOQUE
-// =========================================
+function showInventoryState(message) {
+    const panel = document.createElement("p");
+    panel.className = "inventory-empty";
+    panel.textContent = message;
+    inventoryElement("productsContainer").replaceChildren(panel);
+}
 
 async function loadInventory() {
+    clearTimeout(searchTimer);
+    request?.abort();
+    const controller = new AbortController();
+    request = controller;
+
+    const storeId = inventoryElement("inventoryStoreFilter").value || null;
+    const term = inventoryElement("productSearch").value.trim();
+    const requestedPage = currentPage;
+    inventoryElement("storeName").textContent =
+        storeId ? (inventoryStores.find(store => store.id === storeId)?.name || "Loja") : "Todas as lojas";
+    inventoryElement("inventoryStatus").textContent = "Carregando produtos…";
+    inventoryElement("inventoryRetry").hidden = true;
+    setInventoryLoading(true);
 
     try {
+        const { data, error } = await supabaseClient.rpc("get_inventory_page", {
+            p_company: context.company.id, p_store: storeId, p_search: term, p_page: requestedPage
+        }).abortSignal(controller.signal);
+        if (request !== controller || controller.signal.aborted) return;
+        if (error) throw error;
 
-        const companyId =
-            context.company.id;
-        
-        
-        const filter =
-            document.getElementById(
-                "inventoryStoreFilter"
-            );
-        
-        
-        const storeId =
-            filter?.value ||
-            null;
-        
-        
-        inventoryProducts =
-            await Api.getInventoryProducts(
-                companyId,
-                storeId
-            );
+        const matched = Number(data.matched);
+        pageCount = Math.max(1, Math.ceil(matched / pageSize));
+        if (requestedPage > pageCount) {
+            currentPage = pageCount;
+            return await loadInventory();
+        }
 
+        inventoryProducts = data.items;
+        inventoryElement("totalProducts").textContent = inventoryNumber.format(data.products);
+        inventoryElement("totalQuantity").textContent = inventoryNumber.format(data.quantity);
+        inventoryElement("totalStockValue").textContent = formatCurrency(data.stockValue);
+        inventoryElement("productCount").textContent = `${inventoryNumber.format(matched)} ${matched === 1 ? "produto" : "produtos"}`;
+        inventoryElement("inventoryPage").textContent = `Página ${currentPage} de ${pageCount}`;
+        inventoryElement("inventoryPager").hidden = pageCount <= 1;
 
-        renderInventory(
-            inventoryProducts
-        );
-
+        if (inventoryProducts.length) {
+            inventoryElement("productsContainer").innerHTML = inventoryProducts.map(createProductCard).join("");
+            window.lucide?.createIcons();
+        } else {
+            showInventoryState(term ? "Nenhum produto encontrado para essa busca." : "Nenhum produto cadastrado nesta seleção.");
+        }
+        const first = (requestedPage - 1) * pageSize + 1;
+        inventoryElement("inventoryStatus").textContent = matched
+            ? `Exibindo ${first}–${first + inventoryProducts.length - 1} de ${inventoryNumber.format(matched)}`
+            : "0 produtos para exibir";
+    } catch (error) {
+        if (request !== controller || controller.signal.aborted) return;
+        console.error("Erro ao carregar estoque:", error);
+        inventoryProducts = [];
+        pageCount = 1;
+        inventoryElement("inventoryPager").hidden = true;
+        for (const id of ["totalProducts", "totalQuantity", "totalStockValue", "productCount"]) {
+            inventoryElement(id).textContent = "—";
+        }
+        showInventoryState("Não foi possível carregar o estoque.");
+        inventoryElement("inventoryStatus").textContent = "Falha ao carregar produtos.";
+        inventoryElement("inventoryRetry").hidden = false;
+    } finally {
+        if (request === controller) setInventoryLoading(false);
     }
-
-    catch (error) {
-
-        console.error(
-            "Erro ao carregar estoque:",
-            error
-        );
-
-        throw error;
-
-    }
-
 }
 
-
-// =========================================
-// RENDERIZAR ESTOQUE
-// =========================================
-
-function renderInventory(
-    products
-) {
-
-        // ---------------------------------
-        // Filtro de pesquisa
-        // ---------------------------------
-    
-        const filteredProducts =
-            products.filter(
-                product => {
-    
-                    const name =
-                        String(
-                            product.name || ""
-                        ).toLowerCase();
-    
-                    return name.includes(
-                        productSearchTerm
-                            .toLowerCase()
-                            .trim()
-                    );
-    
-                }
-            );
-
-    const container =
-        document.getElementById(
-            "productsContainer"
-        );
-
-
-    const totalProducts =
-        document.getElementById(
-            "totalProducts"
-        );
-
-
-    const totalQuantity =
-        document.getElementById(
-            "totalQuantity"
-        );
-
-
-    const totalStockValue =
-        document.getElementById(
-            "totalStockValue"
-        );
-
-
-    const productCount =
-        document.getElementById(
-            "productCount"
-        );
-
-
-    // ---------------------------------
-    // Totais
-    // ---------------------------------
-
-    let quantity = 0;
-
-    let stockValue = 0;
-
-
-    products.forEach(
-        product => {
-
-            const productQuantity =
-                Number(
-                    product.quantity || 0
-                );
-
-
-            const cost =
-                Number(
-                    product.cost_price || 0
-                );
-
-
-            quantity +=
-                productQuantity;
-
-
-            stockValue +=
-                productQuantity *
-                cost;
-
-        }
-    );
-
-
-    // ---------------------------------
-    // Atualizar resumo
-    // ---------------------------------
-
-    totalProducts.textContent =
-        products.length;
-
-
-    totalQuantity.textContent =
-        quantity;
-
-
-    totalStockValue.textContent =
-        formatCurrency(
-            stockValue
-        );
-
-
-    productCount.textContent =
-        `${products.length} ${
-            products.length === 1
-                ? "produto"
-                : "produtos"
-        }`;
-
-
-    // ---------------------------------
-    // Limpar lista
-    // ---------------------------------
-
-    container.innerHTML = "";
-
-
-    // ---------------------------------
-    // Nenhum produto
-    // ---------------------------------
-
-    if (
-        products.length === 0
-    ) {
-
-        container.innerHTML = `
-
-            <div
-                class="
-                    bg-[#141A16]
-                    border
-                    border-[#29322C]
-                    rounded-3xl
-                    p-10
-                    text-center
-                    md:col-span-2
-                    xl:col-span-3
-                "
-            >
-
-                <div
-                    class="
-                        w-14
-                        h-14
-                        mx-auto
-                        rounded-2xl
-                        bg-green-500/10
-                        flex
-                        items-center
-                        justify-center
-                        mb-5
-                    "
-                >
-
-                    <i
-                        data-lucide="package-open"
-                        class="w-7 h-7 text-green-400"
-                    ></i>
-
-                </div>
-
-
-                <h2
-                    class="
-                        text-xl
-                        font-semibold
-                    "
-                >
-
-                    Nenhum produto cadastrado
-
-                </h2>
-
-
-                <p
-                    class="
-                        text-slate-500
-                        mt-2
-                    "
-                >
-
-                    Comece recebendo seu primeiro produto.
-
-                </p>
-
-            </div>
-
-        `;
-
-
-        if (
-            window.lucide
-        ) {
-
-            lucide.createIcons();
-
-        }
-
-
-        return;
-
+function reloadInventorySelection() {
+    currentPage = 1;
+    inventoryProducts = [];
+    showInventoryState("Carregando estoque…");
+    for (const id of ["totalProducts", "totalQuantity", "totalStockValue", "productCount"]) {
+        inventoryElement(id).textContent = "—";
     }
-
-
-    // ---------------------------------
-    // Produtos
-    // ---------------------------------
-
-    filteredProducts.forEach(
-        product => {
-
-            container.innerHTML +=
-                createProductCard(
-                    product
-                );
-
-        }
-    );
-
-
-    if (
-        window.lucide
-    ) {
-
-        lucide.createIcons();
-
-    }
-
+    return loadInventory();
 }
 
-// =========================================
-// PESQUISA DE PRODUTOS
-// =========================================
-
-function setupProductSearch() {
-
-    const searchInput =
-        document.getElementById(
-            "productSearch"
-        );
-
-
-    if (!searchInput) {
-
-        return;
-
-    }
-
-
-    searchInput.addEventListener(
-        "input",
-        event => {
-
-            productSearchTerm =
-                event.target.value;
-
-
-            renderInventory(
-                inventoryProducts
-            );
-
+function setupInventoryControls() {
+    inventoryElement("productSearch").addEventListener("input", () => {
+        clearTimeout(searchTimer);
+        request?.abort();
+        setInventoryLoading(true);
+        searchTimer = setTimeout(reloadInventorySelection, 280);
+    });
+    inventoryElement("inventoryStoreFilter").addEventListener("change", reloadInventorySelection);
+    inventoryElement("inventoryRetry").addEventListener("click", loadInventory);
+    inventoryElement("inventoryPrevious").addEventListener("click", () => {
+        if (currentPage > 1) {
+            currentPage -= 1;
+            loadInventory();
         }
-    );
-
+    });
+    inventoryElement("inventoryNext").addEventListener("click", () => {
+        if (currentPage < pageCount) {
+            currentPage += 1;
+            loadInventory();
+        }
+    });
 }
-
-// =========================================
-// CARD DO PRODUTO
-// =========================================
 
 function createProductCard(
     product
@@ -549,13 +275,7 @@ function createProductCard(
 
         <article
             class="
-                bg-[#141A16]
-                border
-                border-[#29322C]
-                rounded-3xl
-                p-6
-                hover:border-green-500/40
-                transition
+                inventory-product
             "
         >
 
@@ -593,7 +313,7 @@ function createProductCard(
                     >
 
                         ${escapeHtml(
-                            product.stores?.name ||
+                            inventoryStores.find(store => store.id === product.store_id)?.name ||
                             "Loja"
                         )}
 
@@ -742,7 +462,8 @@ function createProductCard(
 
             </div>
 
-                        <!-- AÇÕES -->
+            ${canManageInventory ? `
+                        
 
             <div
                 class="
@@ -819,6 +540,8 @@ function createProductCard(
 
             </div>
 
+            ` : ""}
+
         </article>
 
     `;
@@ -886,96 +609,16 @@ function escapeHtml(
 // =========================================
 
 async function setupInventoryStoreFilter() {
+    const filter = inventoryElement("inventoryStoreFilter");
+    inventoryStores = canManageInventory
+        ? await Api.getStores(context.company.id)
+        : [context.store];
 
-    const filter =
-        document.getElementById(
-            "inventoryStoreFilter"
-        );
-
-
-    if (!filter) {
-        return;
-    }
-
-
-    try {
-
-        const stores =
-            await Api.getStores(
-                context.company.id
-            );
-
-
-        filter.innerHTML = `
-            <option value="">
-                Todas as lojas
-            </option>
-        `;
-
-
-        stores.forEach(
-            store => {
-
-                const option =
-                    document.createElement(
-                        "option"
-                    );
-
-
-                option.value =
-                    store.id;
-
-
-                option.textContent =
-                    store.name;
-
-
-                filter.appendChild(
-                    option
-                );
-
-            }
-        );
-
-
-        // ---------------------------------
-        // Loja atual
-        // ---------------------------------
-
-        if (
-            context.store?.id
-        ) {
-
-            filter.value =
-                context.store.id;
-
-        }
-
-
-        // ---------------------------------
-        // Alteração do filtro
-        // ---------------------------------
-
-        filter.addEventListener(
-            "change",
-            async () => {
-
-                await loadInventory();
-
-            }
-        );
-
-    }
-
-    catch (error) {
-
-        console.error(
-            "Erro ao carregar filtro de lojas:",
-            error
-        );
-
-    }
-
+    const options = inventoryStores.map(store => new Option(store.name, store.id));
+    const allStores = canManageInventory;
+    filter.replaceChildren(...(allStores ? [new Option("Todas as lojas", ""), ...options] : options));
+    if (context.store?.id) filter.value = context.store.id;
+    filter.disabled = !canManageInventory || options.length === 0;
 }
 
 // =========================================
@@ -1159,14 +802,8 @@ async function openProductModal() {
     // Selecionar loja atual
     // ---------------------------------
 
-    if (
-        context.store?.id
-    ) {
-
-        storeSelect.value =
-            context.store.id;
-
-    }
+    const selectedStore = inventoryElement("inventoryStoreFilter").value;
+    if (selectedStore) storeSelect.value = selectedStore;
 
 }
 
@@ -1209,9 +846,7 @@ async function loadProductStores() {
     try {
 
         const stores =
-            await Api.getStores(
-                context.company.id
-            );
+            inventoryStores;
 
 
         storeSelect.innerHTML = "";
@@ -1517,28 +1152,10 @@ async function saveProduct() {
         // Procurar produto existente
         // ---------------------------------
 
-        const existingProducts =
-            await Api.getInventoryProducts(
-                context.company.id,
-                storeId
-            );
-
-
-        const normalizedName =
-            name.toLowerCase().trim();
-
-
-        const existingProduct =
-            existingProducts.find(
-                product =>
-                    String(
-                        product.name
-                    )
-                    .toLowerCase()
-                    .trim()
-                    === normalizedName
-            );
-
+        const { data: existingProduct, error: lookupError } = await supabaseClient.rpc(
+            "find_inventory_product", { p_company: context.company.id, p_store: storeId, p_name: name }
+        );
+        if (lookupError) throw lookupError;
 
         let product;
 
