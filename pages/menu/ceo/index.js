@@ -79,6 +79,13 @@ const MODULES = [
     }
 ];
 
+function revealCeoMenu() {
+    document.getElementById("ceoShell").inert = false;
+    const intro = document.getElementById("ceoIntro");
+    intro.classList.add("is-complete");
+    intro.setAttribute("aria-hidden", "true");
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
 
     try {
@@ -101,6 +108,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         const usage = await window.NekkoPlanUsage.load(context.company.id);
         window.NekkoPlanUsage.render(usage);
         renderCeoMenu(usage?.plan);
+        window.lucide?.createIcons();
+        revealCeoMenu();
 
         const indicators = document.getElementById("ceoFinancialIndicators");
         if (usage?.plan === "baixa_demanda") {
@@ -111,15 +120,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         if (usage?.plan === "alta_demanda") await loadStoreComparison();
 
-        if (window.lucide) {
-            lucide.createIcons();
-        }
-
     }
 
     catch (error) {
 
         console.error("Erro ao iniciar menu CEO:", error);
+        revealCeoMenu();
 
         const status = document.getElementById("chartStatus");
 
