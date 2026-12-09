@@ -19,11 +19,12 @@
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <link rel="stylesheet" href="../../assets/css/app-theme.css">
+    <link rel="stylesheet" href="./dashboard.css">
 </head>
 
 <body class="bg-[#0B0F0C] text-white min-h-screen">
 
-<div class="max-w-7xl mx-auto px-8 py-10">
+<div class="max-w-7xl mx-auto px-4 sm:px-8 py-6 sm:py-10">
 
     <!-- HEADER -->
 
@@ -106,6 +107,18 @@
         </div>
     
     </header>
+
+    <section class="dashboard-overview" aria-labelledby="dashboardComparisonTitle">
+        <div>
+            <h2 id="dashboardComparisonTitle">Faturamento mensal</h2>
+            <p class="dashboard-muted">Vendas e OS entregues. Mês atual até hoje.</p>
+            <div class="dashboard-toolbar">
+                <button id="openPerformance" class="dashboard-button dashboard-button-primary" type="button">Desempenho</button>
+                <button id="openSales" class="dashboard-button" type="button">Ver vendas</button>
+            </div>
+        </div>
+        <div id="dashboardComparisonBars" class="dashboard-comparison-bars" aria-live="polite"></div>
+    </section>
 
     <!-- FILTRO DE LOJA -->
 
@@ -300,7 +313,7 @@
     
     <!-- CARDS PRINCIPAIS -->
 
-    <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-8">
+    <section class="dashboard-metric-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-8">
     
         <!-- FATURAMENTO DE OS ENTREGUES -->
     
@@ -578,89 +591,12 @@
     
     </section>
 
-    <!-- VENDAS -->
-
-    <section
-        class="
-            bg-[#141A16]
-            border
-            border-[#29322C]
-            rounded-3xl
-            p-6
-            mt-8
-        "
-    >
-    
-        <!-- CABEÇALHO -->
-    
-        <div
-            class="
-                flex
-                flex-col
-                xl:flex-row
-                xl:items-center
-                xl:justify-between
-                gap-5
-                mb-6
-            "
-        >
-    
-            <!-- TÍTULO -->
-    
-            <div class="flex items-center gap-4">
-    
-                <div
-                    class="
-                        w-11
-                        h-11
-                        rounded-2xl
-                        bg-purple-500/10
-                        flex
-                        items-center
-                        justify-center
-                        shrink-0
-                    "
-                >
-    
-                    <i
-                        data-lucide="shopping-cart"
-                        class="w-5 h-5 text-purple-400"
-                    ></i>
-    
-                </div>
-    
-    
-                <div>
-    
-                    <h2 class="text-base font-semibold">
-                        Vendas
-                    </h2>
-    
-                    <p class="text-sm text-slate-500 mt-1">
-                        Produtos e valores registrados.
-                    </p>
-    
-                </div>
-    
-            </div>
-    
-    
-            <!-- FILTROS -->
-    
-            <div
-                class="
-                    flex
-                    flex-wrap
-                    items-center
-                    gap-2
-                    p-1
-                    rounded-2xl
-                    bg-[#0B0F0C]
-                    border
-                    border-[#29322C]
-                "
-            >
-    
+    <dialog id="salesDialog" class="dashboard-dialog" aria-labelledby="salesDialogTitle">
+        <header class="dashboard-dialog-header">
+            <h2 id="salesDialogTitle">Vendas registradas</h2>
+            <button type="button" class="dashboard-button" data-close-dashboard>Fechar</button>
+        </header>
+        <div class="dashboard-toolbar">
                 <button
                     id="salesToday"
                     type="button"
@@ -683,22 +619,46 @@
                 >
                     Este mês
                 </button>
-    
+            <button id="showSalePayments" type="button" class="dashboard-button">Por forma de pagamento</button>
+        </div>
+        <div id="salesTable" class="dashboard-sales-list" aria-live="polite"></div>
+    </dialog>
+
+    <dialog id="saleEditDialog" class="dashboard-dialog dashboard-edit" aria-labelledby="saleEditTitle">
+        <header class="dashboard-dialog-header">
+            <h2 id="saleEditTitle">Dados do cliente</h2>
+            <button type="button" class="dashboard-button" data-close-dashboard>Fechar</button>
+        </header>
+        <form id="saleCustomerForm">
+            <label>Nome do cliente<input name="customer_name" maxlength="160" autocomplete="name"></label>
+            <label>CPF ou CNPJ<input name="customer_document" maxlength="18" inputmode="numeric"></label>
+            <label>CEP<input name="customer_zip_code" maxlength="9" inputmode="numeric" autocomplete="postal-code"></label>
+            <p id="saleEditStatus" role="status"></p>
+            <div class="dashboard-toolbar">
+                <button type="submit" class="dashboard-button dashboard-button-primary" value="save">Salvar</button>
+                <button type="submit" class="dashboard-button" value="print">Salvar e imprimir</button>
             </div>
-    
+        </form>
+    </dialog>
+
+    <dialog id="performanceDialog" class="dashboard-dialog" aria-labelledby="performanceTitle">
+        <header class="dashboard-dialog-header">
+            <h2 id="performanceTitle">Desempenho mensal</h2>
+            <button type="button" class="dashboard-button" data-close-dashboard>Fechar</button>
+        </header>
+        <div class="dashboard-toolbar">
+            <label for="performanceMetric">Indicador</label>
+            <select id="performanceMetric">
+                <option value="revenue">Faturamento bruto</option>
+                <option value="sales_total">Faturamento de vendas</option>
+                <option value="os_total">Faturamento de OS</option>
+                <option value="sales_count">Vendas registradas</option>
+                <option value="order_count">OS entregues</option>
+            </select>
         </div>
-    
-    
-        <div
-            id="salesTable"
-            class="space-y-3"
-        >
-    
-            <!-- JS -->
-    
-        </div>
-    
-    </section>
+        <p id="performanceStatus" role="status"></p>
+        <div id="performanceBars" class="dashboard-performance-bars"></div>
+    </dialog>
 
     <!-- MODAL — DETALHES DAS VENDAS -->
 
