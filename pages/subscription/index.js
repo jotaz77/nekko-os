@@ -6,18 +6,6 @@
         "incomplete", "unpaid", "paused", "suspended"
     ]);
 
-    const PLAN_PROFILES = {
-        baixa_demanda: "Para assistências com menor volume de atendimentos.",
-        media_demanda: "Para assistências com volume intermediário de atendimentos.",
-        alta_demanda: "Para assistências com alto volume de atendimentos."
-    };
-    const PLAN_FEATURES = {
-        baixa_demanda: ["Até 10 ordens de serviço por semana", "1 loja por empresa"],
-        media_demanda: ["Até 15 ordens de serviço por semana", "Até 2 lojas por empresa"],
-        alta_demanda: ["Ordens de serviço ilimitadas", "Até 4 filiais", "Todos os recursos dos outros planos", "Emissão de nota fiscal"]
-    };
-    const PLATFORM_FEATURES = ["Registro de vendas", "Dashboard de gestão"];
-
     const $ = id => document.getElementById(id);
     let appContext = null;
     let currentSubscription = null;
@@ -213,11 +201,7 @@
         orderedPlans.forEach(plan => {
             const interval = plan.billing_interval === "year" ? "ano" : "mês";
             const featured = plan.code === "alta_demanda";
-            const features = [...(PLAN_FEATURES[plan.code] ?? []), ...PLATFORM_FEATURES];
-            const description = plan.description?.trim();
-            const profile = description && description !== "Plano mensal NEKKO OS"
-                ? description
-                : PLAN_PROFILES[plan.code] ?? "Assinatura NEKKO OS";
+            const { description: profile, features } = window.NekkoPlanBenefits.describe(plan.code);
             const card = document.createElement("article");
             card.className = `plan-card ${featured ? "featured" : ""}`;
             card.innerHTML = `
