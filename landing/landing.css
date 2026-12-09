@@ -306,3 +306,15 @@ body{position:relative;isolation:isolate}
   .proof-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .proof-grid>div:last-child{grid-column:1/-1}
 }
+
+.pricing .plans{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pricing .plan-description{color:var(--muted);font-size:.9rem;line-height:1.45;min-height:2.65em;margin:.35rem 0}
+.pricing .plans ul{gap:.65rem}
+.pricing .plans li{display:grid;grid-template-columns:1rem 1fr;gap:.45rem;align-items:baseline;line-height:1.35}
+.pricing .plans li::before{margin:0}
+.pricing .plans li:nth-child(-n+2){font-weight:700}
+.pricing .plan-link:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+@media(max-width:760px){
+  .pricing .plans{grid-template-columns:1fr}
+  .pricing .plan-description{min-height:0}
+}
