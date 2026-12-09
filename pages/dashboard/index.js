@@ -52,64 +52,9 @@ function setSalesPeriod(period) {
 // =========================================
 
 function updateSalesFilterButtons() {
-
-    const buttons = {
-
-        today:
-            document.getElementById("salesToday"),
-
-        week:
-            document.getElementById("salesWeek"),
-
-        month:
-            document.getElementById("salesMonth")
-
-    };
-
-
-    Object.entries(buttons).forEach(
-        ([key, button]) => {
-
-            if (!button)
-                return;
-
-
-            if (key === salesPeriod) {
-
-                button.className = `
-                    px-4
-                    py-2
-                    rounded-xl
-                    text-sm
-                    font-medium
-                    bg-green-500
-                    text-black
-                    transition
-                `;
-
-            }
-
-            else {
-
-                button.className = `
-                    px-4
-                    py-2
-                    rounded-xl
-                    text-sm
-                    font-medium
-                    bg-[#0F1411]
-                    text-slate-400
-                    border
-                    border-[#29322C]
-                    transition
-                    hover:text-white
-                `;
-
-            }
-
-        }
-    );
-
+    document.querySelectorAll("[data-sales-period]").forEach(button => {
+        button.setAttribute("aria-pressed", String(button.dataset.salesPeriod === salesPeriod));
+    });
 }
 
 // =========================================
@@ -1041,30 +986,12 @@ document.addEventListener(
 
             }
 
-            document
-                .getElementById("salesToday")
-                .addEventListener(
-                    "click",
-                    () => setSalesPeriod("today")
-                );
-            
-            
-            document
-                .getElementById("salesWeek")
-                .addEventListener(
-                    "click",
-                    () => setSalesPeriod("week")
-                );
-            
-            
-            document
-                .getElementById("salesMonth")
-                .addEventListener(
-                    "click",
-                    () => setSalesPeriod("month")
-                );
-            
-            
+            document.querySelectorAll("[data-sales-period]").forEach(button => {
+                button.addEventListener("click", () => {
+                    if (button.dataset.salesPeriod !== salesPeriod) setSalesPeriod(button.dataset.salesPeriod);
+                });
+            });
+
             updateSalesFilterButtons();
 
             // =========================================
