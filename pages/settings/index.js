@@ -49,6 +49,12 @@ document.addEventListener(
             appContext =
                 result.context;
 
+            const planUsage = await window.NekkoPlanUsage.load(appContext.company.id);
+            if (planUsage?.plan === "baixa_demanda") {
+                document.getElementById("registerEmployeeButton")?.classList.add("hidden");
+                document.getElementById("generateRegistrationLink")?.classList.add("hidden");
+            }
+
 
             // ---------------------------------
             // Garantir CEO
