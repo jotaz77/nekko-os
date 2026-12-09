@@ -257,6 +257,78 @@
             .ceo-shell { padding: 24px 16px 35px; }
             .menu-card { min-height: 105px; }
         }
+
+        .store-comparison {
+            --comparison-panel: #101915;
+            --comparison-card: #0c1511;
+            --comparison-border: #283c32;
+            --comparison-text: #edf7f0;
+            --comparison-muted: #a6b9ae;
+            --comparison-track: #22342a;
+            --comparison-os: #57dc9a;
+            --comparison-sales: #92b8fa;
+            margin-bottom: 1rem;
+            padding: clamp(1rem, 2.5vw, 1.45rem);
+            border: 1px solid var(--comparison-border);
+            border-radius: 1.25rem;
+            background: radial-gradient(ellipse at top right, #23ba7516, transparent 55%), var(--comparison-panel);
+            color: var(--comparison-text);
+        }
+        .store-comparison[hidden] { display: none; }
+        [data-nekko-theme="light"] .store-comparison {
+            --comparison-panel: #f0f8f3;
+            --comparison-card: #fff;
+            --comparison-border: #c8ded0;
+            --comparison-text: #182b22;
+            --comparison-muted: #486456;
+            --comparison-track: #e2ebe6;
+            --comparison-os: #118052;
+            --comparison-sales: #3870c0;
+        }
+        .store-comparison-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: .65rem; }
+        .store-comparison-heading h2 { font-size: clamp(1rem, 2.4vw, 1.28rem); font-weight: 800; }
+        .store-comparison-heading p, .store-comparison-status { color: var(--comparison-muted); font-size: .82rem; }
+        .store-comparison-status:not(:empty) { margin-top: 1rem; }
+        .store-comparison-period {
+            padding: .32rem .65rem;
+            border: 1px solid var(--comparison-border);
+            border-radius: 999px;
+            color: var(--comparison-os);
+            font-size: .75rem;
+            font-weight: 700;
+        }
+        .store-comparison-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; margin-top: 1rem; }
+        .store-comparison-grid:empty { display: none; }
+        .store-comparison-item {
+            display: grid;
+            align-content: start;
+            gap: .85rem;
+            min-width: 0;
+            padding: .9rem;
+            border: 1px solid var(--comparison-border);
+            border-radius: .9rem;
+            background: var(--comparison-card);
+        }
+        .store-comparison-item h3 { min-height: 2.4em; font-size: .92rem; line-height: 1.2; overflow-wrap: anywhere; font-weight: 750; }
+        .store-comparison-metric { display: grid; gap: .3rem; min-width: 0; }
+        .store-comparison-metric span { color: var(--comparison-muted); font-size: .73rem; }
+        .store-comparison-metric strong { font-size: 1.03rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+        .store-comparison-meter {
+            display: block;
+            width: 100%;
+            height: .3rem;
+            appearance: none;
+            border: 0;
+            border-radius: 999px;
+            color: var(--comparison-os);
+            background: var(--comparison-track);
+        }
+        .store-comparison-meter.is-sales { color: var(--comparison-sales); }
+        .store-comparison-meter::-webkit-progress-bar { background: var(--comparison-track); border-radius: 999px; }
+        .store-comparison-meter::-webkit-progress-value { background: currentColor; border-radius: 999px; }
+        .store-comparison-meter::-moz-progress-bar { background: currentColor; border-radius: 999px; }
+        @media (max-width: 900px) { .store-comparison-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 385px) { .store-comparison-grid { grid-template-columns: 1fr; } }
     </style>
     <link rel="stylesheet" href="../../../assets/css/app-theme.css">
 </head>
@@ -337,10 +409,16 @@
     ></section>
 
 
-    <section id="storeComparison" hidden class="ceo-card mb-4 p-5">
-        <h2 class="text-lg font-bold">Comparativo das lojas neste mês</h2>
-        <ul class="mt-3 grid gap-2"></ul>
-        <p role="status"></p>
+    <section id="storeComparison" class="store-comparison" aria-labelledby="storeComparisonTitle" hidden>
+        <header class="store-comparison-heading">
+            <div>
+                <h2 id="storeComparisonTitle">Comparativo das lojas</h2>
+                <p>Ordens criadas e valor em vendas por unidade</p>
+            </div>
+            <span class="store-comparison-period">Este mês</span>
+        </header>
+        <p class="store-comparison-status" role="status"></p>
+        <ul class="store-comparison-grid"></ul>
     </section>
 
     <!-- INDICADORES -->
