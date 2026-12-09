@@ -230,7 +230,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         grid.innerHTML = "";
 
+        const usage = await window.NekkoPlanUsage.load(company.id);
+        window.NekkoPlanUsage.render(usage);
         modules
+            .filter(module => usage?.plan !== "baixa_demanda" ||
+                !/\/(quotes|dealer-service-orders)\//.test(module.href || ""))
             .filter(module => module.roles.includes(role))
             .filter(module => role === Roles.CEO || !module.permission || permissions.includes(module.permission))
             .forEach(module => {
