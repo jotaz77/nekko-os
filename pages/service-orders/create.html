@@ -115,7 +115,13 @@
 
     <p id="quoteInstructions" class="mb-4 text-sm text-slate-300" hidden>Informe o serviço e o valor combinado, adicione o item e confirme a transferência.</p>
 
-    <form
+    <section id="weeklyOrderUsage" hidden aria-live="polite" class="mb-4 rounded-xl border border-emerald-700/40 p-4">
+    <strong class="font-semibold">Ordens de serviço desta semana</strong>
+    <p class="mt-1 text-sm opacity-80"></p>
+    <progress class="mt-2 w-full accent-emerald-500" aria-label="Uso semanal de ordens de serviço"></progress>
+</section>
+
+<form
         id="serviceOrderForm"
         class="space-y-8">
 
@@ -660,6 +666,7 @@
 <script src="../../assets/js/bootstrap.js"></script>
 
 <!-- Página -->
+<script src="../../assets/js/plan-usage.js"></script>
 <script src="./create.js"></script>
 
 </body>
