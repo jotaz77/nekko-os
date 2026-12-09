@@ -17,20 +17,21 @@ async function processPayment(payload: any, production: boolean): Promise<string
   });
   const environment = production ? "production" : "test";
   const enrolled = db.from("company_subscriptions")
-    .select("id,metadata")
+    .select("id,metadata,company_id")
     .eq("billing_provider","asaas").eq("external_subscription_id",subscriptionId)
-    .eq("metadata->>environment",environment)
-    .neq("company_id","063e1612-21cd-4cfc-b037-0980a8bb9f80");
+    .eq("metadata->>environment",environment);
   const {data, error: enrollmentError} = await enrolled.maybeSingle();
   if (enrollmentError) throw enrollmentError;
   if (!data || (data.metadata?.source !== "self_service" && (production || data.metadata?.pilot !== "asaas_one"))) return "not_enrolled";
+
+  if (data.company_id === "063e1612-21cd-4cfc-b037-0980a8bb9f80" &&
+      (!production || data.metadata?.gvcell_renewal !== true)) return "not_enrolled";
 
   if (canceled) {
     const {error} = await db.from("company_subscriptions")
       .update({status:"canceled", next_payment_at:null, cancel_at_period_end:false, updated_at:new Date().toISOString()})
       .eq("id",data.id).eq("billing_provider","asaas")
-      .eq("metadata->>environment",environment)
-      .neq("company_id","063e1612-21cd-4cfc-b037-0980a8bb9f80");
+      .eq("metadata->>environment",environment);
     if (error) throw error;
     return "canceled";
   }
