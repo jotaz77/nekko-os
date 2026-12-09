@@ -24,13 +24,65 @@
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <link rel="stylesheet" href="../../assets/css/app-theme.css">
+    <style>
+        .inventory-shell {
+            --inventory-panel: #131c17;
+            --inventory-border: #2b3d33;
+            --inventory-muted: #a2b5aa;
+            --inventory-accent: #75e6a9;
+        }
+        [data-nekko-theme="light"] .inventory-shell {
+            --inventory-panel: #f7fbf8;
+            --inventory-border: #cbded1;
+            --inventory-muted: #496257;
+            --inventory-accent: #087849;
+        }
+        .inventory-product, .inventory-empty {
+            border: 1px solid var(--inventory-border);
+            border-radius: 1.15rem;
+            background: var(--inventory-panel);
+            padding: clamp(1rem, 2.5vw, 1.45rem);
+        }
+        .inventory-product { min-width: 0; overflow-wrap: anywhere; }
+        .inventory-product:hover, .inventory-product:focus-within { border-color: var(--inventory-accent); }
+        .inventory-empty {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: var(--inventory-muted);
+            padding-block: 2.25rem;
+        }
+        #productsContainer[aria-busy="true"] { opacity: .65; pointer-events: none; }
+        .inventory-footer {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: .85rem;
+            margin-top: 1.35rem;
+            color: var(--inventory-muted);
+            font-size: .9rem;
+        }
+        .inventory-pager { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+        .inventory-footer button {
+            min-height: 42px;
+            padding: .45rem .7rem;
+            border: 1px solid var(--inventory-border);
+            border-radius: .65rem;
+            color: var(--inventory-accent);
+            font-weight: 700;
+        }
+        .inventory-footer button:hover:not(:disabled) { border-color: var(--inventory-accent); }
+        .inventory-footer button:focus-visible { outline: 2px solid var(--inventory-accent); outline-offset: 3px; }
+        .inventory-footer button:disabled { opacity: .45; cursor: not-allowed; }
+        .inventory-shell [hidden] { display: none !important; }
+    </style>
 </head>
 
 
 <body class="bg-[#0B0F0C] text-white min-h-screen">
 
 
-<div class="max-w-7xl mx-auto px-8 py-10">
+<div class="inventory-shell max-w-7xl mx-auto px-4 sm:px-8 py-6 sm:py-10">
 
 
     <!-- =====================================
@@ -106,7 +158,8 @@
 
 
             <button
-                id="newProductButton"
+                type="button"
+                id="newProductButton" hidden
                 class="inline-flex
                        items-center
                        justify-center
@@ -421,7 +474,7 @@
                     "
                 >
 
-                    Produtos cadastrados nesta loja.
+                    Encontre produtos e consulte as quantidades da loja selecionada.
 
                 </p>
 
@@ -514,6 +567,16 @@
             </div>
 
         </div>
+
+        <footer class="inventory-footer">
+            <p id="inventoryStatus" role="status">Carregando produtos…</p>
+            <button type="button" id="inventoryRetry" hidden>Tentar novamente</button>
+            <nav id="inventoryPager" class="inventory-pager" aria-label="Páginas do estoque" hidden>
+                <button type="button" id="inventoryPrevious" disabled>Anterior</button>
+                <span id="inventoryPage">Página 1 de 1</span>
+                <button type="button" id="inventoryNext" disabled>Próxima</button>
+            </nav>
+        </footer>
 
     </section>
 
