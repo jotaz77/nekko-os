@@ -952,17 +952,47 @@ function formatCurrency(value) {
 
 async function loadStoreComparison() {
     const section = document.getElementById("storeComparison");
-    section.hidden = false;
-    const { data, error } = await supabaseClient.rpc("nekko_store_comparison", { p_company: context.company.id });
     const status = section.querySelector("[role=status]");
+    section.hidden = false;
+    status.textContent = "Carregando o comparativo…";
+
+    const { data, error } = await supabaseClient.rpc("nekko_store_comparison", { p_company: context.company.id });
     if (error || !data?.length) {
         status.textContent = error ? "Não foi possível comparar as lojas." : "Nenhuma loja ativa para comparar.";
         return;
     }
-    const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+    const ordersMax = Math.max(1, ...data.map(store => Number(store.orders_created) || 0));
+    const salesMax = Math.max(1, ...data.map(store => Number(store.sales_total) || 0));
+    const count = new Intl.NumberFormat("pt-BR");
     section.querySelector("ul").replaceChildren(...data.map(store => {
         const item = document.createElement("li");
-        item.textContent = `${store.store_name} · ${store.orders_created} OS criadas · ${currency.format(store.sales_total)} em vendas`;
+        item.className = "store-comparison-item";
+        const name = document.createElement("h3");
+        name.textContent = store.store_name;
+        const orders = Number(store.orders_created) || 0;
+        const sales = Number(store.sales_total) || 0;
+        item.append(name,
+            createStoreMetric("OS criadas", count.format(orders), orders, ordersMax),
+            createStoreMetric("Vendas", formatCurrency(sales), sales, salesMax, "is-sales")
+        );
         return item;
     }));
+    status.textContent = "";
+}
+
+function createStoreMetric(label, amount, value, max, variant = "") {
+    const metric = document.createElement("div");
+    metric.className = "store-comparison-metric";
+    const caption = document.createElement("span");
+    caption.textContent = label;
+    const total = document.createElement("strong");
+    total.textContent = amount;
+    const meter = document.createElement("progress");
+    meter.className = `store-comparison-meter ${variant}`.trim();
+    meter.max = max;
+    meter.value = Math.max(0, value);
+    meter.setAttribute("aria-hidden", "true");
+    metric.append(caption, total, meter);
+    return metric;
 }
