@@ -142,7 +142,26 @@ document.addEventListener("DOMContentLoaded", async () => {
 // USUÁRIO
 // ======================================================
 
+function renderCompanyLogo(company) {
+    const logo = document.getElementById("ceoCompanyLogo");
+    const icon = document.getElementById("ceoCompanyIcon");
+    const source = company?.logo_url?.trim();
+    if (!source) return;
+
+    logo.alt = company.name ? `Logo de ${company.name}` : "Logo da empresa";
+    logo.addEventListener("load", () => {
+        logo.hidden = false;
+        icon.setAttribute("hidden", "");
+    }, { once: true });
+    logo.addEventListener("error", () => {
+        logo.hidden = true;
+        icon.removeAttribute("hidden");
+    }, { once: true });
+    logo.src = source;
+}
+
 function renderUser(ctx) {
+    renderCompanyLogo(ctx.company);
 
     const userName = document.getElementById("userName");
     const avatar = document.getElementById("userAvatar");
