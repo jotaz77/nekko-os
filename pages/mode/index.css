@@ -1,0 +1,190 @@
+:root {
+    --mode-panel: #111a16;
+    --mode-line: #304039;
+    --mode-muted: #a5b8ad;
+    --mode-accent: #83e4ac;
+}
+
+html[data-nekko-theme="light"] {
+    --mode-panel: var(--app-paper);
+    --mode-line: var(--app-line);
+    --mode-muted: var(--app-muted);
+    --mode-accent: var(--app-accent);
+}
+
+.mode-container {
+    width: min(100%, 56rem);
+    margin-inline: auto;
+}
+
+.mode-header .mode-brand {
+    background: transparent;
+}
+
+#modeGrid {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.access-card {
+    min-height: 100px;
+}
+
+.enter-ceo {
+    grid-column: 1 / -1;
+    min-height: 112px;
+    border-color: #3e6652;
+}
+
+.new-store-card {
+    grid-column: 1 / -1;
+    justify-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    margin-top: 10px;
+    padding: 10px 18px;
+    border: 1px solid var(--mode-line);
+    border-radius: 12px;
+    background: var(--mode-panel);
+    color: var(--mode-accent);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.new-store-card:hover { border-color: var(--mode-accent); }
+.new-store-card svg { width: 18px; height: 18px; }
+
+#modeGrid button:focus-visible,
+#storePlanDialog :is(button, a):focus-visible {
+    outline: 2px solid var(--mode-accent);
+    outline-offset: 3px;
+}
+
+#modeWelcome {
+    display: none;
+}
+
+.mode-welcoming main {
+    visibility: hidden;
+}
+
+.mode-welcoming #modeWelcome {
+    position: fixed;
+    z-index: 10;
+    inset: 0;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 10px;
+    padding: 24px;
+    background: radial-gradient(ellipse at center, var(--mode-panel), transparent 65%), var(--mode-panel);
+    color: inherit;
+    text-align: center;
+}
+
+#modeWelcome img {
+    object-fit: contain;
+    animation: welcome-in .55s ease-out both;
+}
+
+#modeWelcome strong { font-size: clamp(1.4rem, 5vw, 2.2rem); }
+#modeWelcome span { color: var(--mode-muted); }
+
+.welcome-track {
+    width: 100px;
+    height: 3px;
+    margin-top: 12px;
+    border-radius: 99px;
+    background: var(--mode-line);
+    overflow: hidden;
+}
+
+.welcome-track::after {
+    content: "";
+    display: block;
+    width: 40%;
+    height: 100%;
+    background: var(--mode-accent);
+    animation: welcome-progress 1s ease-in-out infinite alternate;
+}
+
+@keyframes welcome-in {
+    from { opacity: 0; transform: translateY(8px) scale(.92); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes welcome-progress {
+    to { transform: translateX(150%); }
+}
+
+#storePlanDialog {
+    position: fixed;
+    inset: 0;
+    width: min(calc(100% - 32px), 440px);
+    margin: auto;
+    padding: 26px;
+    border: 1px solid var(--mode-line);
+    border-radius: 20px;
+    background: var(--mode-panel);
+    color: inherit;
+    box-shadow: 0 24px 72px #0006;
+}
+
+#storePlanDialog::backdrop { background: #050c09b8; }
+#storePlanDialog h2 { margin: 0 40px 10px 0; font-size: 1.4rem; font-weight: 750; }
+#storePlanDialog p { color: var(--mode-muted); line-height: 1.55; }
+#storePlanDialog [hidden] { display: none; }
+
+.store-plan-close {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    width: 36px;
+    height: 36px;
+    font-size: 1.4rem;
+}
+
+.store-plan-usage {
+    margin-top: 16px;
+    padding: 12px;
+    border: 1px solid var(--mode-line);
+    border-radius: 10px;
+}
+
+.store-plan-usage progress {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    accent-color: var(--mode-accent);
+}
+
+.store-plan-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 22px;
+}
+
+.store-plan-actions :is(button, a) {
+    display: inline-flex;
+    padding: 9px 13px;
+    border: 1px solid var(--mode-line);
+    border-radius: 9px;
+    font-weight: 700;
+}
+
+#storePlanContinue { background: var(--mode-accent); color: #07120c; }
+html[data-nekko-theme="light"] #storePlanContinue { color: white; }
+
+@media (max-width: 640px) {
+    #modeGrid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mode-container, #modeWelcome img, .welcome-track::after { animation: none; }
+    .access-card, .access-arrow { transition: none; }
+}
