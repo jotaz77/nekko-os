@@ -181,3 +181,15 @@ const Storage = {
 };
 
 window.Storage = Storage;
+
+// Use the saved mode only for navigation. Bootstrap still verifies access at the destination.
+document.addEventListener("DOMContentLoaded", () => {
+    if (Storage.getRole() !== "CEO") return;
+
+    for (const link of document.querySelectorAll("a[href]")) {
+        const url = new URL(link.href, location.href);
+        if (url.origin !== location.origin || !url.pathname.endsWith("/pages/menu/index.html")) continue;
+        url.pathname = url.pathname.replace(/\/index\.html$/, "/ceo/index.html");
+        link.href = url.href;
+    }
+});
