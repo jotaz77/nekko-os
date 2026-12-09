@@ -88,6 +88,7 @@ form.addEventListener("submit", async (event) => {
                     })
                 );
 
+                sessionStorage.setItem("nekko_mode_welcome", "1");
                 window.location.href =
                     "../mode/index.html";
                 break;
