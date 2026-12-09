@@ -1121,7 +1121,12 @@ Api.getDashboardData = async (
             total_price,
             payment_method,
             store_id,
-            created_at
+            created_at,
+            product_name,
+            customer_name,
+            customer_document,
+            customer_zip_code,
+            items:sale_items (product_name, quantity, unit_cost)
         `)
 
         .eq(
@@ -1248,32 +1253,8 @@ const {
     // Carregar itens das vendas
     // ---------------------------------
     
-    const salesWithItems =
-        await Promise.all(
-    
-            sales.map(
-                async sale => {
-    
-                    const items =
-                        await Api.getSaleItems(
-                            sale.id
-                        );
-    
-                    return {
-    
-                        ...sale,
-    
-                        items
-    
-                    };
-    
-                }
-            )
-    
-        );
-
     const salesCost =
-    salesWithItems.reduce(
+    sales.reduce(
         (total, sale) => {
 
             const saleCost =
@@ -1345,7 +1326,7 @@ const salesMarginPercent =
 
         salesCount,
 
-        sales: salesWithItems,
+        sales,
         
         salesByPayment,
 
