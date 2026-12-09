@@ -406,6 +406,21 @@
         </div>
     
     
+    </section>
+
+    <section class="dashboard-sales-heading" aria-labelledby="dashboardSalesTitle">
+        <div>
+            <h2 id="dashboardSalesTitle">Vendas</h2>
+            <p class="dashboard-muted">Faturamento, custo e margem no período selecionado.</p>
+        </div>
+        <div class="dashboard-sales-periods" role="group" aria-label="Período das vendas">
+                <button type="button" class="dashboard-button" data-sales-period="today" aria-pressed="true">Hoje</button>
+                <button type="button" class="dashboard-button" data-sales-period="week" aria-pressed="false">Esta semana</button>
+                <button type="button" class="dashboard-button" data-sales-period="month" aria-pressed="false">Este mês</button>
+            </div>
+    </section>
+
+    <section class="dashboard-metric-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-8" aria-labelledby="dashboardSalesTitle">
         <!-- FATURAMENTO BRUTO -->
     
         <div
@@ -597,28 +612,11 @@
             <button type="button" class="dashboard-button" data-close-dashboard>Fechar</button>
         </header>
         <div class="dashboard-toolbar">
-                <button
-                    id="salesToday"
-                    type="button"
-                >
-                    Hoje
-                </button>
-    
-    
-                <button
-                    id="salesWeek"
-                    type="button"
-                >
-                    Esta semana
-                </button>
-    
-    
-                <button
-                    id="salesMonth"
-                    type="button"
-                >
-                    Este mês
-                </button>
+            <div class="dashboard-sales-periods" role="group" aria-label="Período das vendas">
+                <button type="button" class="dashboard-button" data-sales-period="today" aria-pressed="true">Hoje</button>
+                <button type="button" class="dashboard-button" data-sales-period="week" aria-pressed="false">Esta semana</button>
+                <button type="button" class="dashboard-button" data-sales-period="month" aria-pressed="false">Este mês</button>
+            </div>
             <button id="showSalePayments" type="button" class="dashboard-button">Por forma de pagamento</button>
         </div>
         <div id="salesTable" class="dashboard-sales-list" aria-live="polite"></div>
