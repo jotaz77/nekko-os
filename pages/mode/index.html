@@ -3,6 +3,12 @@
 <html lang="pt-BR">
 
 <head>
+    <script>
+        if (sessionStorage.getItem("nekko_mode_welcome") === "1") {
+            sessionStorage.removeItem("nekko_mode_welcome");
+            document.documentElement.classList.add("mode-welcoming");
+        }
+    </script>
     <script src="../../assets/js/theme-preferences.js"></script>
 
 <link
@@ -19,9 +25,9 @@
 
 <title>NEKKO OS | Escolher modo</title>
 
-<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="https://cdn.tailwindcss.com"></script>
 
-<script src="https://unpkg.com/lucide@latest"></script>
+<script defer src="https://unpkg.com/lucide@latest"></script>
 
 <style>
 
@@ -127,18 +133,6 @@
         width: 110px;
         height: 110px;
         margin-bottom: 22px;
-        border: 1px solid rgba(34, 197, 94, 0.22);
-        border-radius: 18px;
-        background:
-            linear-gradient(
-                145deg,
-                rgba(34, 197, 94, 0.13),
-                rgba(20, 26, 22, 0.72)
-            );
-        box-shadow:
-            0 0 0 1px rgba(255, 255, 255, 0.02) inset,
-            0 12px 40px rgba(0, 0, 0, 0.28),
-            0 0 45px rgba(34, 197, 94, 0.07);
     }
 
     .mode-brand img {
@@ -168,30 +162,6 @@
         color: #94A3B8;
         font-size: 1.05rem;
         line-height: 1.7;
-    }
-
-    /* Pequeno indicador */
-
-    .mode-status {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        margin-top: 20px;
-        padding: 7px 12px;
-        border: 1px solid rgba(148, 163, 184, 0.12);
-        border-radius: 999px;
-        background: rgba(15, 23, 18, 0.58);
-        color: #94A3B8;
-        font-size: 0.75rem;
-        font-weight: 500;
-    }
-
-    .mode-status-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: #22C55E;
-        box-shadow: 0 0 12px rgba(34, 197, 94, 0.75);
     }
 
     /* =====================================================
@@ -265,22 +235,6 @@
         transform: translateX(3px);
     }
 
-    .new-store-card {
-        border-style: dashed;
-        background: rgba(20, 26, 22, .52);
-    }
-
-    .new-store-card:hover {
-        border-color: rgba(236, 72, 153, .65);
-        box-shadow: 0 18px 40px rgba(0,0,0,.22), 0 0 30px rgba(236,72,153,.045);
-    }
-
-    .new-store-card .access-logo {
-        color: #F472B6;
-        border-color: rgba(236,72,153,.20);
-        background: rgba(236,72,153,.06);
-    }
-
     /* =====================================================
        RESPONSIVO
     ===================================================== */
@@ -326,9 +280,17 @@
 
 
     <link rel="stylesheet" href="../../assets/css/app-theme.css">
+    <link rel="stylesheet" href="index.css">
 </head>
 
 <body>
+
+<div id="modeWelcome" role="status">
+    <img src="../../assets/img/nekko-ceo-loading.png" alt="" width="144" height="144" fetchpriority="high">
+    <strong>Bem-vindo ao NEKKO OS</strong>
+    <span>Preparando seus acessos…</span>
+    <div class="welcome-track" aria-hidden="true"></div>
+</div>
 
 
 <main class="min-h-screen flex items-center justify-center p-6">
@@ -353,21 +315,12 @@
             </div>
 
             <h1 class="mode-title">
-                Bem-vindo ao <span>NEKKO OS</span>
+                Escolha como <span>entrar</span>
             </h1>
 
             <p class="mode-subtitle">
-                Escolha como deseja acessar o sistema e continue
-                para o ambiente de gerenciamento.
+                Acesse a gestão da empresa ou entre em uma das suas lojas.
             </p>
-
-            <div class="mode-status">
-
-                <span class="mode-status-dot"></span>
-
-                Sistema pronto para acesso
-
-            </div>
 
         </header>
 
@@ -385,27 +338,40 @@
 
 </main>
 
+<dialog id="storePlanDialog" aria-labelledby="storePlanTitle" aria-describedby="storePlanMessage">
+    <form method="dialog">
+        <button class="store-plan-close" aria-label="Fechar" autofocus>×</button>
+    </form>
+    <h2 id="storePlanTitle">Adicionar loja</h2>
+    <p id="storePlanMessage" role="status"></p>
+    <div id="storePlanUsage" class="store-plan-usage" hidden>
+        <strong></strong>
+        <progress aria-label="Lojas ativas no plano"></progress>
+    </div>
+    <div class="store-plan-actions">
+        <form method="dialog"><button>Voltar</button></form>
+        <a id="storePlanContinue" href="../store/create.html?mode=add-store" hidden>Continuar cadastro</a>
+    </div>
+</dialog>
+
 <!-- Supabase -->
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <!-- Base -->
 
-<script src="../../assets/js/config.js"></script>
-<script src="../../assets/js/supabase.js"></script>
-<script src="../../assets/js/storage.js"></script>
-<script src="../../assets/js/auth.js"></script>
-<script src="../../assets/js/api.js"></script>
-<script src="../../assets/js/bootstrap.js"></script>
-<script src="../../assets/js/roles.js"></script>
+<script defer src="../../assets/js/config.js"></script>
+<script defer src="../../assets/js/supabase.js"></script>
+<script defer src="../../assets/js/storage.js"></script>
+<script defer src="../../assets/js/auth.js"></script>
+<script defer src="../../assets/js/api.js"></script>
+<script defer src="../../assets/js/bootstrap.js"></script>
+<script defer src="../../assets/js/roles.js"></script>
 
 <!-- Página -->
 
-<script src="index.js"></script>
-
-<script>
-    lucide.createIcons();
-</script>
+<script defer src="../../assets/js/plan-usage.js"></script>
+<script defer src="index.js"></script>
 
 </body>
 
