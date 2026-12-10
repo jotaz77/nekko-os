@@ -242,9 +242,19 @@ if (lightbox && typeof lightbox.showModal === "function") {
 
 const planDialog = document.querySelector("#plan-dialog");
 if (planDialog && typeof planDialog.showModal === "function") {
+    const registerLink = planDialog.querySelector("a.button");
+    const loginLink = planDialog.querySelector("a.login");
+    const dialogTitle = planDialog.querySelector("#plan-dialog-title");
+
     document.querySelectorAll(".plan-link").forEach(link => {
         link.addEventListener("click", event => {
             event.preventDefault();
+            const registerUrl = new URL(link.href);
+            const loginUrl = new URL(loginLink.href);
+            loginUrl.searchParams.set("plan", registerUrl.searchParams.get("plan"));
+            registerLink.href = registerUrl.href;
+            loginLink.href = loginUrl.href;
+            dialogTitle.textContent = link.textContent.trim();
             planDialog.showModal();
         });
     });
