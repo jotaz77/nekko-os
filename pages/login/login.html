@@ -149,12 +149,19 @@
         }
 
 
-        .brand-orb {
-            box-shadow:
-                0 0 70px
-                rgba(34, 197, 94, 0.14),
-                inset 0 0 30px
-                rgba(34, 197, 94, 0.05);
+        .login-brand-logo {
+            flex-shrink: 0;
+        }
+
+        .login-brand-logo img {
+            display: block;
+            width: 80px;
+            height: auto;
+            object-fit: contain;
+        }
+
+        .login-brand-logo--mobile img {
+            width: 48px;
         }
 
     </style>
@@ -324,37 +331,19 @@
                         "
                     >
 
-                        <div
-                            class="
-                                w-17
-                                h-17
-                                rounded-2xl
-                                border
-                                border-green-500/20
-                                bg-green-500/10
-                                flex
-                                items-center
-                                justify-center
-                                brand-orb
-                            "
-                        >
-
-                            <picture class="block shrink-0">
-                                <source
-                                    media="(prefers-reduced-motion: no-preference)"
-                                    srcset="../../assets/img/nekko-piscando.apng"
-                                    type="image/apng"
-                                >
-                                <img
-                                    src="../../assets/img/nekko-ceo-loading.png"
-                                    alt=""
-                                    width="80"
-                                    height="80"
-                                    class="w-20 h-20 object-contain"
-                                >
-                            </picture>
-
-                        </div>
+                        <picture class="login-brand-logo">
+                            <source
+                                media="(prefers-reduced-motion: no-preference)"
+                                srcset="../../assets/img/nekko-piscando.apng"
+                                type="image/apng"
+                            >
+                            <img
+                                src="../../assets/img/nekko-ceo-loading.png"
+                                alt=""
+                                width="80"
+                                height="80"
+                            >
+                        </picture>
 
 
                         <div>
@@ -653,36 +642,19 @@
                         "
                     >
 
-                        <div
-                            class="
-                                w-12
-                                h-12
-                                rounded-2xl
-                                border
-                                border-green-500/20
-                                bg-green-500/10
-                                flex
-                                items-center
-                                justify-center
-                            "
-                        >
-
-                            <picture class="block shrink-0">
-                                <source
-                                    media="(prefers-reduced-motion: no-preference)"
-                                    srcset="../../assets/img/nekko-piscando.apng"
-                                    type="image/apng"
-                                >
-                                <img
-                                    src="../../assets/img/nekko-ceo-loading.png"
-                                    alt=""
-                                    width="40"
-                                    height="40"
-                                    class="w-10 h-10 object-contain"
-                                >
-                            </picture>
-
-                        </div>
+                        <picture class="login-brand-logo login-brand-logo--mobile">
+                            <source
+                                media="(prefers-reduced-motion: no-preference)"
+                                srcset="../../assets/img/nekko-piscando.apng"
+                                type="image/apng"
+                            >
+                            <img
+                                src="../../assets/img/nekko-ceo-loading.png"
+                                alt=""
+                                width="48"
+                                height="48"
+                            >
+                        </picture>
 
 
                         <div>
