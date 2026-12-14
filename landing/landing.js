@@ -246,7 +246,7 @@ if (planDialog && typeof planDialog.showModal === "function") {
     const loginLink = planDialog.querySelector("a.login");
     const dialogTitle = planDialog.querySelector("#plan-dialog-title");
 
-    document.querySelectorAll(".plan-link").forEach(link => {
+    document.querySelectorAll('.plan-link[data-show-cycle="monthly"]').forEach(link => {
         link.addEventListener("click", event => {
             event.preventDefault();
             const registerUrl = new URL(link.href);
@@ -357,4 +357,19 @@ if (supportDialog && typeof supportDialog.showModal === "function") {
             supportDialog.showModal();
         });
     });
+}
+
+const billingCycle = document.querySelector(".billing-cycle");
+if (billingCycle) {
+    const choices = billingCycle.querySelectorAll("[data-billing-cycle]");
+    const cycleContent = document.querySelectorAll("[data-show-cycle]");
+    billingCycle.addEventListener("click", event => {
+        const selected = event.target.closest("[data-billing-cycle]");
+        if (!selected) return;
+
+        const cycle = selected.dataset.billingCycle;
+        choices.forEach(choice => choice.setAttribute("aria-pressed", String(choice === selected)));
+        cycleContent.forEach(item => { item.hidden = item.dataset.showCycle !== cycle; });
+    });
+    billingCycle.hidden = false;
 }
