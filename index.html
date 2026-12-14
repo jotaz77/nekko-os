@@ -83,7 +83,7 @@
       <a href="#demonstracao">Demonstração</a>
       <a href="#sobre">Sobre</a>
       <a href="#planos">Planos</a>
-      <a class="support-link" href="https://wa.me/5511989089415?text=Ol%C3%A1%21%20Preciso%20de%20ajuda%20com%20o%20NEKKO%20OS.">Suporte</a>
+      <a class="support-link" data-open-support href="https://wa.me/5511989089415?text=Ol%C3%A1%21%20Preciso%20de%20ajuda%20com%20o%20NEKKO%20OS.">Suporte</a>
       <a class="login" href="/pages/login/login.html">Entrar</a>
     </nav>
   </header>
@@ -224,7 +224,33 @@
           <p>Consulte as vendas e as ordens de serviço no Modo CEO. Se você tem filiais, acompanhe a operação de cada unidade pelo mesmo painel.</p>
         </article>
       </div>
-      <a class="button about-link" href="#planos">Ver planos para minha assistência <span aria-hidden="true">↓</span></a>
+      <a class="button about-link" href="#recursos">Conhecer as ferramentas <span aria-hidden="true">↓</span></a>
+    </section>
+
+    <section class="shell landing-tools" id="recursos" aria-labelledby="resources-title">
+      <div class="about-heading">
+        <h2 id="resources-title">Ferramentas para cada etapa do reparo</h2>
+        <p>Receba pedidos de orçamento, acompanhe as ordens de serviço e veja como cada loja está operando.</p>
+      </div>
+      <article class="tools-feature">
+        <div>
+          <p class="eyebrow">Business e Enterprise</p>
+          <h3>Seu cliente pede orçamento pelo link da loja</h3>
+          <p>Compartilhe o link pelo WhatsApp ou nas redes sociais. O cliente preenche os próprios dados, informa o aparelho e descreve o defeito pelo celular.</p>
+          <a class="tools-link" href="#planos">Comparar planos <span aria-hidden="true">↓</span></a>
+        </div>
+        <ol class="quote-steps">
+          <li><strong>O cliente envia o pedido.</strong><span>Ele preenche o formulário pelo link da sua loja.</span></li>
+          <li><strong>O pedido chega ao NEKKO OS.</strong><span>Sua equipe analisa os dados e conversa com o cliente.</span></li>
+          <li><strong>O orçamento vira uma OS.</strong><span>Transfira a solicitação e aproveite os dados já preenchidos.</span></li>
+        </ol>
+      </article>
+      <div class="tools-grid">
+        <article><h3>Ordens de serviço</h3><p>Acompanhe o reparo da entrada à entrega e consulte o status de cada aparelho.</p></article>
+        <article><h3>Estoque de peças</h3><p>Consulte o que tem disponível por loja antes de combinar um prazo.</p></article>
+        <article><h3>Vendas e caixa</h3><p>Registre vendas e consulte os valores e a margem no painel.</p></article>
+        <article><h3>Equipe e filiais</h3><p>Gerencie permissões da equipe e acompanhe as unidades conforme o plano.</p></article>
+      </div>
     </section>
 
     <section class="shell pricing" id="planos" aria-labelledby="pricing-title">
@@ -295,6 +321,17 @@
     <div class="actions">
       <a class="button" href="/pages/login/register.html">Criar conta</a>
       <a class="login" href="/pages/login/login.html">Já tenho conta</a>
+    </div>
+  </dialog>
+  <dialog class="plan-dialog support-dialog" id="support-dialog" aria-labelledby="support-dialog-title" aria-describedby="support-dialog-description">
+    <form method="dialog" class="dialog-close">
+      <button type="submit" aria-label="Fechar suporte">×</button>
+    </form>
+    <h2 id="support-dialog-title">Como podemos ajudar?</h2>
+    <p id="support-dialog-description">Tire dúvidas sobre os planos, o cadastro ou o uso do NEKKO OS.</p>
+    <div class="support-options">
+      <a class="button" href="https://wa.me/5511989089415?text=Ol%C3%A1%21%20Preciso%20de%20ajuda%20com%20o%20NEKKO%20OS.">Conversar pelo WhatsApp</a>
+      <a class="login" href="mailto:nekkosystems@gmail.com">Enviar e-mail</a>
     </div>
   </dialog>
 </body>
