@@ -222,30 +222,50 @@
     <section class="shell pricing" id="planos" aria-labelledby="pricing-title">
       <h2 id="pricing-title">Escolha o plano da sua assistência</h2>
       <p>Escolha um plano, crie sua conta e confirme o e-mail. Depois, entre para continuar com o pagamento.</p>
+      <div class="billing-cycle" role="group" aria-label="Período da assinatura" hidden>
+        <button type="button" data-billing-cycle="monthly" aria-pressed="true">Mensal</button>
+        <button type="button" data-billing-cycle="annual" aria-pressed="false">Anual <span>2 meses grátis</span></button>
+      </div>
+      <p class="annual-note" data-show-cycle="annual" hidden>12 meses de acesso pelo preço de 10. Para contratar o anual, fale com nossa equipe pelo WhatsApp.</p>
       <div class="plans">
         <article data-landing-plan="baixa_demanda">
           <img class="plan-logo" src="/assets/img/nekkoOS.png" alt="" width="64" height="50" loading="lazy">
           <h3>NEKKO ONE</h3>
           <p class="plan-description"></p>
-          <p class="price">R$ 39,90 <small>/ mês</small></p>
+          <p class="price" data-show-cycle="monthly">R$ 39,90 <small>/ mês</small></p>
+          <div class="annual-price" data-show-cycle="annual" hidden>
+            <p class="price">R$ 399,00 <small>/ ano</small></p>
+            <p class="annual-saving">Economize R$ 79,80 em 12 meses</p>
+          </div>
           <ul aria-label="Recursos do plano"></ul>
-          <a class="plan-link" href="/pages/login/register.html?plan=baixa_demanda">Escolher NEKKO ONE</a>
+          <a class="plan-link" data-show-cycle="monthly" href="/pages/login/register.html?plan=baixa_demanda">Escolher NEKKO ONE</a>
+          <a class="plan-link annual-plan-link" data-show-cycle="annual" href="https://wa.me/5511989089415?text=Ol%C3%A1%21%20Tenho%20interesse%20no%20plano%20anual%20NEKKO%20ONE%20por%20R%24%20399%2C00.%20Como%20posso%20contratar%3F" hidden>Consultar anual no WhatsApp</a>
         </article>
         <article data-landing-plan="media_demanda">
           <img class="plan-logo" src="/assets/img/nekkoOS.png" alt="" width="64" height="50" loading="lazy">
           <h3>NEKKO BUSINESS</h3>
           <p class="plan-description"></p>
-          <p class="price">R$ 54,90 <small>/ mês</small></p>
+          <p class="price" data-show-cycle="monthly">R$ 54,90 <small>/ mês</small></p>
+          <div class="annual-price" data-show-cycle="annual" hidden>
+            <p class="price">R$ 549,00 <small>/ ano</small></p>
+            <p class="annual-saving">Economize R$ 109,80 em 12 meses</p>
+          </div>
           <ul aria-label="Recursos do plano"></ul>
-          <a class="plan-link" href="/pages/login/register.html?plan=media_demanda">Escolher NEKKO BUSINESS</a>
+          <a class="plan-link" data-show-cycle="monthly" href="/pages/login/register.html?plan=media_demanda">Escolher NEKKO BUSINESS</a>
+          <a class="plan-link annual-plan-link" data-show-cycle="annual" href="https://wa.me/5511989089415?text=Ol%C3%A1%21%20Tenho%20interesse%20no%20plano%20anual%20NEKKO%20BUSINESS%20por%20R%24%20549%2C00.%20Como%20posso%20contratar%3F" hidden>Consultar anual no WhatsApp</a>
         </article>
         <article class="enterprise" data-landing-plan="alta_demanda">
           <img class="plan-logo" src="/assets/img/nekkoOS.png" alt="" width="64" height="50" loading="lazy">
           <h3>NEKKO ENTERPRISE</h3>
           <p class="plan-description"></p>
-          <p class="price">R$ 100,00 <small>/ mês</small></p>
+          <p class="price" data-show-cycle="monthly">R$ 100,00 <small>/ mês</small></p>
+          <div class="annual-price" data-show-cycle="annual" hidden>
+            <p class="price">R$ 1.000,00 <small>/ ano</small></p>
+            <p class="annual-saving">Economize R$ 200,00 em 12 meses</p>
+          </div>
           <ul aria-label="Recursos do plano"></ul>
-          <a class="plan-link" href="/pages/login/register.html?plan=alta_demanda">Escolher NEKKO Enterprise</a>
+          <a class="plan-link" data-show-cycle="monthly" href="/pages/login/register.html?plan=alta_demanda">Escolher NEKKO Enterprise</a>
+          <a class="plan-link annual-plan-link" data-show-cycle="annual" href="https://wa.me/5511989089415?text=Ol%C3%A1%21%20Tenho%20interesse%20no%20plano%20anual%20NEKKO%20Enterprise%20por%20R%24%201.000%2C00.%20Como%20posso%20contratar%3F" hidden>Consultar anual no WhatsApp</a>
         </article>
       </div>
     </section>
