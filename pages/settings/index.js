@@ -4200,7 +4200,7 @@ async function loadCompanySubscription() {
         setText("subscriptionStatus", statuses[status] || status || "Indefinido");
         if (statusEl) statusEl.dataset.state = status;
         setText("subscriptionPlanName", plan?.name || "Plano contratado");
-        setText("subscriptionPrice", `${moneyLabel(subscription.amount, subscription.currency)} / ${plan?.billing_interval === "year" ? "ano" : "mês"}`);
+        setText("subscriptionPrice", `${moneyLabel(subscription.amount, subscription.currency)} / ${subscription.metadata?.billing_cycle === "annual" || plan?.billing_interval === "year" ? "ano" : "mês"}`);
         setText("subscriptionLastPayment", dateLabel(subscription.last_paid_at));
         setText("subscriptionNextPayment", dateLabel(subscription.next_payment_at));
 
