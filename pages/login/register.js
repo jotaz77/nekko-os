@@ -2,6 +2,8 @@ const plan = new URLSearchParams(location.search).get("plan");
 const loginUrl = new URL("login.html", location.href);
 if (["baixa_demanda", "media_demanda", "alta_demanda"].includes(plan)) loginUrl.searchParams.set("plan", plan);
 
+if (new URLSearchParams(location.search).get("cycle") === "annual") loginUrl.searchParams.set("cycle", "annual");
+
 const form = document.getElementById("registerForm");
 
 form.addEventListener("submit", async (event) => {
