@@ -11,7 +11,9 @@
     let currentSubscription = null;
     let plans = [];
     let billingOnly = false;
-    const selectedPlan = new URLSearchParams(location.search).get("plan");
+    const selection = new URLSearchParams(location.search);
+    const selectedPlan = selection.get("plan");
+    const annual = selection.get("cycle") === "annual";
     let billing = { enabled: false };
 
     async function billingAction(action, fields = {}) {
@@ -104,6 +106,7 @@
         if (result.status === "LOGIN") {
             const login = new URL("../login/login.html", location.href);
             if (selectedPlan) login.searchParams.set("plan", selectedPlan);
+            if (annual) login.searchParams.set("cycle", "annual");
             window.location.assign(login.href);
             return false;
         }
@@ -137,7 +140,7 @@
         if (!appContext?.company?.id) return;
         const { data, error } = await supabaseClient
             .from("company_subscriptions")
-            .select("id, plan_id, status, amount, currency, created_at, next_payment_at, cancel_at_period_end, billing_provider, external_subscription_id, last_paid_at, environment:metadata->>environment")
+            .select("id, plan_id, status, amount, currency, created_at, next_payment_at, cancel_at_period_end, billing_provider, external_subscription_id, last_paid_at, environment:metadata->>environment, billing_cycle:metadata->>billing_cycle")
             .eq("company_id", appContext.company.id)
             .order("created_at", { ascending: false })
             .limit(20);
@@ -164,7 +167,7 @@
         }
 
         $("currentPlanName").textContent = plan?.name || "Assinatura vinculada";
-        const interval = (plan?.billing_interval || "month") === "year" ? "ano" : "mês";
+        const interval = currentSubscription.billing_cycle === "annual" || plan?.billing_interval === "year" ? "ano" : "mês";
         $("currentPlanDetails").textContent =
             `${money(currentSubscription.amount, currentSubscription.currency || plan?.currency || "BRL")} / ${interval}` +
             (currentSubscription.next_payment_at
@@ -183,12 +186,19 @@
             .eq("active", true)
             .order("amount", { ascending: true });
         if (error) throw error;
-        plans = data || [];
+        plans = annual ? (data || []).filter(plan => plan.billing_interval === "month" && plan.currency === "BRL") : data || [];
     }
 
     function renderPlans() {
         const grid = $("plansGrid");
         grid.innerHTML = "";
+        const cycleLink = $("switchBillingCycle");
+        const otherCycle = new URL(location.href);
+        if (annual) otherCycle.searchParams.delete("cycle");
+        else otherCycle.searchParams.set("cycle", "annual");
+        cycleLink.href = otherCycle.href;
+        cycleLink.textContent = annual ? "Ver planos mensais" : "Ver planos anuais";
+        cycleLink.hidden = false;
 
         if (!plans.length) {
             setState("Nenhum plano está disponível para contratação no momento.", "error");
@@ -199,7 +209,8 @@
             Number(right.code === selectedPlan) - Number(left.code === selectedPlan)
         );
         orderedPlans.forEach(plan => {
-            const interval = plan.billing_interval === "year" ? "ano" : "mês";
+            const interval = annual || plan.billing_interval === "year" ? "ano" : "mês";
+            const amount = annual ? Math.round(Number(plan.amount) * 100) / 10 : plan.amount;
             const featured = plan.code === "alta_demanda";
             const { description: profile, features } = window.NekkoPlanBenefits.describe(plan.code);
             const card = document.createElement("article");
@@ -211,14 +222,14 @@
                 </div>
                 <h2 class="plan-title">${escapeHtml(plan.name)}</h2>
                 <p class="muted plan-profile">${escapeHtml(profile)}</p>
-                <p class="plan-price">${money(plan.amount, plan.currency || "BRL")}<span class="price-interval"> / ${interval}</span></p>
+                <p class="plan-price">${money(amount, plan.currency || "BRL")}<span class="price-interval"> / ${interval}</span></p>
                 <div class="plan-benefits">
                     <p class="plan-benefits-title">O que inclui</p>
                     <ul>${features.map(feature => `<li>${escapeHtml(feature)}</li>`).join("")}</ul>
                 </div>
 
             `;
-            if (billing.enabled && billing.canStart && plan.billing_interval === "month" &&
+            if (billing.enabled && billing.canStart && (!annual || billing.annualAvailable === true) && plan.billing_interval === "month" &&
                 (!billing.allowedPlanCode || plan.code === billing.allowedPlanCode)) {
                 const form = document.createElement("form");
                 form.className = "sandbox-signup";
@@ -239,8 +250,8 @@
                     nameLabel.append(name);
                     form.append(nameLabel);
                 }
-                const button = billingButton(billing.sandbox ? "Assinar no Sandbox" : "Assinar", async () => {
-                    await billingAction("start", { cpfCnpj: input.value, planId: plan.id, billingName: name.value });
+                const button = billingButton(billing.sandbox ? "Assinar no Sandbox" : annual ? "Assinar plano anual" : "Assinar", async () => {
+                    await billingAction(annual ? "start_annual" : "start", { cpfCnpj: input.value, planId: plan.id, billingName: name.value });
                     try {
                         const { url } = await billingAction("continue");
                         window.location.assign(url);
@@ -257,6 +268,10 @@
         if (billing.enabled && billing.renewalAvailableAt && Date.parse(billing.renewalAvailableAt) > Date.now()) {
             const date = new Date(billing.renewalAvailableAt).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
             setState(`Seu ciclo está pago. A renovação pelo Asaas ficará disponível em ${date}.`);
+            return;
+        }
+        if (annual && billing.annualAvailable !== true && !billing.canContinue) {
+            setState("A contratação anual ainda está indisponível.", "error");
             return;
         }
         setState(billing.enabled
