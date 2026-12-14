@@ -345,3 +345,16 @@ reduceMotion.addEventListener("change", () => {
     scheduleReviews();
 });
 if (reduceMotion.matches) pauseReviews.hidden = true;
+
+const supportDialog = document.querySelector("#support-dialog");
+if (supportDialog && typeof supportDialog.showModal === "function") {
+    document.querySelectorAll("[data-open-support]").forEach(link => {
+        link.setAttribute("aria-haspopup", "dialog");
+        link.setAttribute("aria-controls", supportDialog.id);
+        link.addEventListener("click", event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            supportDialog.showModal();
+        });
+    });
+}
