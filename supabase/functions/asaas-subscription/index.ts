@@ -116,8 +116,9 @@ Deno.serve(async (request) => {
       pendingSubscription: subscription ? {
         plan_id: subscription.plan_id, status: subscription.status, amount: subscription.amount,
         currency: subscription.currency, next_payment_at: subscription.next_payment_at,
+        billing_cycle: subscription.metadata?.billing_cycle,
       } : null,
-      enabled: configured, sandbox: !production, canStart,
+      enabled: configured, sandbox: !production, canStart, annualAvailable: configured,
       allowedPlanCode: isGvcell ? "alta_demanda" : null, renewalAvailableAt,
       canCancel: configured && linked,
       canContinue: configured && Boolean(canPay),
@@ -145,7 +146,8 @@ Deno.serve(async (request) => {
       return reply({ canceled: true });
     }
 
-    if (action !== "start" || !canStart) return reply({ error: "Já existe uma assinatura ou tentativa em andamento." }, 409);
+    const annual = action === "start_annual";
+    if ((!annual && action !== "start") || !canStart) return reply({ error: "Já existe uma assinatura ou tentativa em andamento." }, 409);
     const { data: onboarding, error: onboardingError } = await db.from("billing_onboarding")
       .select("completed_at").eq("company_id", company.id).maybeSingle();
     if (onboardingError) throw onboardingError;
@@ -164,10 +166,11 @@ Deno.serve(async (request) => {
     if (planError) throw planError;
     if (!plan || (isGvcell && plan.code !== "alta_demanda")) return reply({ error: "Plano indisponível." }, 400);
 
+    const amount = annual ? Math.round(Number(plan.amount) * 100) / 10 : Number(plan.amount);
     const { data: attempt, error: reserveError } = await db.from("company_subscriptions").insert({
       company_id: company.id, plan_id: plan.id, billing_provider: "asaas", status: "pending",
-      amount: plan.amount, currency: "BRL", billing_method: null,
-      metadata: { environment, source: "self_service", ...(isGvcell ? { gvcell_renewal: true } : {}) },
+      amount, currency: "BRL", billing_method: null,
+      metadata: { environment, source: "self_service", ...(annual ? { billing_cycle: "annual" } : {}), ...(isGvcell ? { gvcell_renewal: true } : {}) },
     }).select("id").single();
     if (reserveError?.code === "23505") return reply({ error: "Já existe uma tentativa em andamento." }, 409);
     if (reserveError) throw reserveError;
@@ -195,8 +198,9 @@ Deno.serve(async (request) => {
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo",
       year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     const response = await asaas("/subscriptions", "POST", {
-      customer: customer.id, billingType: "UNDEFINED", value: Number(plan.amount),
-      nextDueDate: today, cycle: "MONTHLY", description: "NEKKO OS — " + plan.name,
+      customer: customer.id, billingType: "UNDEFINED", value: amount,
+      nextDueDate: today, cycle: annual ? "YEARLY" : "MONTHLY",
+      description: "NEKKO OS — " + plan.name + (annual ? " (anual)" : ""),
       externalReference: attempt.id,
     });
     if (!response.ok) {
