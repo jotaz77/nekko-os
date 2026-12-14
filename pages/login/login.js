@@ -60,6 +60,7 @@ form.addEventListener("submit", async (event) => {
                 const target = new URL("../subscription/index.html", location.href);
                 const plan = new URLSearchParams(location.search).get("plan");
                 if (plan) target.searchParams.set("plan", plan);
+                if (new URLSearchParams(location.search).get("cycle") === "annual") target.searchParams.set("cycle", "annual");
                 window.location.assign(target.href);
                 break;
             }
@@ -139,6 +140,11 @@ document
 
         event.preventDefault();
 
-        window.location.href = "register.html";
+        const registerUrl = new URL("register.html", location.href);
+        const selection = new URLSearchParams(location.search);
+        for (const key of ["plan", "cycle"]) {
+            if (selection.has(key)) registerUrl.searchParams.set(key, selection.get(key));
+        }
+        window.location.assign(registerUrl.href);
 
     });
