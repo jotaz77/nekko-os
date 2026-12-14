@@ -246,12 +246,14 @@ if (planDialog && typeof planDialog.showModal === "function") {
     const loginLink = planDialog.querySelector("a.login");
     const dialogTitle = planDialog.querySelector("#plan-dialog-title");
 
-    document.querySelectorAll('.plan-link[data-show-cycle="monthly"]').forEach(link => {
+    document.querySelectorAll('.plan-link').forEach(link => {
         link.addEventListener("click", event => {
             event.preventDefault();
             const registerUrl = new URL(link.href);
             const loginUrl = new URL(loginLink.href);
             loginUrl.searchParams.set("plan", registerUrl.searchParams.get("plan"));
+            if (registerUrl.searchParams.get("cycle") === "annual") loginUrl.searchParams.set("cycle", "annual");
+            else loginUrl.searchParams.delete("cycle");
             registerLink.href = registerUrl.href;
             loginLink.href = loginUrl.href;
             dialogTitle.textContent = link.textContent.trim();
