@@ -1,4 +1,4 @@
-// ======================================================
+wwwawwww// ======================================================
 // NEKKO OS
 // Menu CEO — Executive Control Center
 // ======================================================
@@ -116,9 +116,11 @@ document.addEventListener("DOMContentLoaded", async () => {
             indicators.hidden = true;
             indicators.classList.add("hidden");
         } else {
-            await loadCeoIndicators();
+            await Promise.all([
+                loadCeoIndicators(),
+                usage?.plan === "alta_demanda" ? loadStoreComparison() : Promise.resolve()
+            ]);
         }
-        if (usage?.plan === "alta_demanda") await loadStoreComparison();
 
     }
 
@@ -353,14 +355,15 @@ async function changeStore() {
 
 async function loadCeoIndicators() {
 
-    const year = new Date().getFullYear();
+    const now = new Date();
+    const year = now.getFullYear();
 
     document.getElementById("chartYear").textContent = year;
 
     document.getElementById("monthLabels").innerHTML =
         MONTHS.map(month => `<span>${month}</span>`).join("");
 
-    const data = await getYearProfitData(year);
+    const data = await getYearProfitData(now);
 
     renderProfitChart(data.months);
 
@@ -370,7 +373,7 @@ async function loadCeoIndicators() {
     );
 
     document.getElementById("chartStatus").textContent =
-        "OS entregues + líquido de vendas";
+        "Líquido de OS entregues + líquido de vendas";
 
 }
 
@@ -379,365 +382,64 @@ async function loadCeoIndicators() {
 // BUSCAR LUCRO DO ANO
 // ======================================================
 
-async function getYearProfitData(year) {
+async function getYearProfitData(now) {
+    const year = now.getFullYear();
+    const currentMonth = now.getMonth();
+    const start = new Date(year, currentMonth === 0 ? -1 : 0, 1);
+    const localDay = date => [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0")
+    ].join("-");
 
-    const start = new Date(year, 0, 1);
-    const end = new Date(year + 1, 0, 1);
-
-    const previousStart = new Date(year, -1, 1);
-    const previousEnd = new Date(year, 0, 1);
-
-    const companyId = context.company.id;
-
-    const storeId =
-        context.store?.id ||
-        null;
-
-
-    // --------------------------------------------------
-    // OS
-    // --------------------------------------------------
-
-    let osQuery = supabaseClient
-        .from("service_orders")
-        .select("price,status,created_at,store_id")
-        .eq("company_id", companyId)
+    let ordersQuery = supabaseClient.from("service_orders")
+        .select("id,price,parts_cost,delivery_date")
+        .eq("company_id", context.company.id)
+        .eq("status", "Entregue")
+        .gte("delivery_date", localDay(start))
+        .lte("delivery_date", localDay(now));
+    let salesQuery = supabaseClient.from("sales")
+        .select("id,total_price,created_at,items:sale_items(quantity,unit_cost)")
+        .eq("company_id", context.company.id)
         .gte("created_at", start.toISOString())
-        .lt("created_at", end.toISOString());
+        .lte("created_at", now.toISOString());
 
-    if (storeId) {
-        osQuery = osQuery.eq("store_id", storeId);
+    if (context.store?.id) {
+        ordersQuery = ordersQuery.eq("store_id", context.store.id);
+        salesQuery = salesQuery.eq("store_id", context.store.id);
     }
 
-    const {
-        data: orders,
-        error: osError
-    } = await osQuery;
+    const [orders, sales] = await Promise.all([
+        Api.readAllDashboardRows(ordersQuery),
+        Api.readAllDashboardRows(salesQuery)
+    ]);
+    const emptyMonth = () => ({ os: 0, salesNet: 0, total: 0 });
+    const months = Array.from({ length: 12 }, emptyMonth);
+    const previousDecember = emptyMonth();
+    const bucket = (rowYear, month) => rowYear === year ? months[month] : previousDecember;
 
-    if (osError)
-        throw osError;
-
-
-    // --------------------------------------------------
-    // VENDAS
-    // --------------------------------------------------
-
-    let salesQuery = supabaseClient
-        .from("sales")
-        .select("id,total_price,created_at,store_id")
-        .eq("company_id", companyId)
-        .gte("created_at", start.toISOString())
-        .lt("created_at", end.toISOString());
-
-    if (storeId) {
-        salesQuery = salesQuery.eq("store_id", storeId);
+    for (const order of orders) {
+        const [rowYear, month] = order.delivery_date.split("-").map(Number);
+        bucket(rowYear, month - 1).os += Number(order.price || 0) - Number(order.parts_cost || 0);
     }
 
-    const {
-        data: sales,
-        error: salesError
-    } = await salesQuery;
-
-    if (salesError)
-        throw salesError;
-
-
-    // --------------------------------------------------
-    // CUSTOS DOS ITENS
-    // --------------------------------------------------
-
-    const saleIds = (sales || []).map(sale => sale.id);
-
-    let items = [];
-
-    // Evita uma requisição .in() gigantesca quando existem muitas vendas.
-    // O carregamento é feito em lotes menores.
-    const SALE_ID_BATCH_SIZE = 50;
-
-    for (
-        let offset = 0;
-        offset < saleIds.length;
-        offset += SALE_ID_BATCH_SIZE
-    ) {
-
-        const batch = saleIds.slice(
-            offset,
-            offset + SALE_ID_BATCH_SIZE
-        );
-
-        const {
-            data,
-            error
-        } = await supabaseClient
-            .from("sale_items")
-            .select("sale_id,quantity,unit_cost")
-            .in("sale_id", batch);
-
-        if (error)
-            throw error;
-
-        items.push(...(data || []));
-
-    }
-
-
-    const costsBySale = {};
-
-    items.forEach(item => {
-
-        const saleId = item.sale_id;
-
-        const quantity = Number(item.quantity || 0);
-        const unitCost = Number(item.unit_cost || 0);
-
-        costsBySale[saleId] =
-            (costsBySale[saleId] || 0) +
-            (quantity * unitCost);
-
-    });
-
-
-    // --------------------------------------------------
-    // AGREGAR
-    // --------------------------------------------------
-
-    const months = Array.from(
-        { length: 12 },
-        () => ({
-            os: 0,
-            salesNet: 0,
-            total: 0
-        })
-    );
-
-
-    (orders || []).forEach(order => {
-
-        if (order.status !== "Entregue")
-            return;
-
-        const date = new Date(order.created_at);
-
-        const month = date.getMonth();
-
-        const value = Number(order.price || 0);
-
-        months[month].os += value;
-        months[month].total += value;
-
-    });
-
-
-    (sales || []).forEach(sale => {
-
+    for (const sale of sales) {
         const date = new Date(sale.created_at);
-
-        const month = date.getMonth();
-
-        const revenue =
-            Number(sale.total_price || 0);
-
-        const cost =
-            Number(costsBySale[sale.id] || 0);
-
-        const net =
-            revenue - cost;
-
-        months[month].salesNet += net;
-        months[month].total += net;
-
-    });
-
-
-    // --------------------------------------------------
-    // MÊS ATUAL
-    // --------------------------------------------------
-
-    const now = new Date();
-
-    const currentMonth =
-        now.getMonth();
-
-    const current =
-        months[currentMonth];
-
-
-    // --------------------------------------------------
-    // MÊS ANTERIOR
-    // --------------------------------------------------
-
-    const previousMonth =
-        currentMonth === 0
-            ? 11
-            : currentMonth - 1;
-
-    let previous = months[previousMonth];
-
-    // Janeiro compara com dezembro do ano anterior.
-    if (currentMonth === 0) {
-
-        previous =
-            await getPreviousDecember(
-                previousStart,
-                previousEnd
-            );
-
+        bucket(date.getFullYear(), date.getMonth()).salesNet +=
+            Number(sale.total_price || 0) - Api.getSaleItemsCost(sale);
     }
 
+    for (const month of [...months, previousDecember]) {
+        month.total = month.os + month.salesNet;
+    }
 
     return {
         months,
-        current,
-        previous
+        current: months[currentMonth],
+        previous: currentMonth === 0 ? previousDecember : months[currentMonth - 1]
     };
-
 }
 
-
-// ======================================================
-// DEZEMBRO DO ANO ANTERIOR
-// ======================================================
-
-async function getPreviousDecember(start, end) {
-
-    const companyId = context.company.id;
-
-    const storeId =
-        context.store?.id ||
-        null;
-
-
-    let osQuery = supabaseClient
-        .from("service_orders")
-        .select("price,status,created_at,store_id")
-        .eq("company_id", companyId)
-        .gte("created_at", start.toISOString())
-        .lt("created_at", end.toISOString());
-
-    if (storeId)
-        osQuery = osQuery.eq("store_id", storeId);
-
-
-    let salesQuery = supabaseClient
-        .from("sales")
-        .select("id,total_price,created_at,store_id")
-        .eq("company_id", companyId)
-        .gte("created_at", start.toISOString())
-        .lt("created_at", end.toISOString());
-
-    if (storeId)
-        salesQuery = salesQuery.eq("store_id", storeId);
-
-
-    const [
-        { data: orders, error: osError },
-        { data: sales, error: salesError }
-    ] = await Promise.all([
-        osQuery,
-        salesQuery
-    ]);
-
-    if (osError)
-        throw osError;
-
-    if (salesError)
-        throw salesError;
-
-
-    const saleIds =
-        (sales || []).map(sale => sale.id);
-
-    let items = [];
-
-    const SALE_ID_BATCH_SIZE = 50;
-
-    for (
-        let offset = 0;
-        offset < saleIds.length;
-        offset += SALE_ID_BATCH_SIZE
-    ) {
-
-        const batch = saleIds.slice(
-            offset,
-            offset + SALE_ID_BATCH_SIZE
-        );
-
-        const {
-            data,
-            error
-        } = await supabaseClient
-            .from("sale_items")
-            .select("sale_id,quantity,unit_cost")
-            .in("sale_id", batch);
-
-        if (error)
-            throw error;
-
-        items.push(...(data || []));
-
-    }
-
-
-    const costsBySale = {};
-
-    items.forEach(item => {
-
-        costsBySale[item.sale_id] =
-            (costsBySale[item.sale_id] || 0) +
-            Number(item.quantity || 0) *
-            Number(item.unit_cost || 0);
-
-    });
-
-
-    let total = 0;
-    let os = 0;
-    let salesNet = 0;
-
-
-    (orders || []).forEach(order => {
-
-        if (order.status !== "Entregue")
-            return;
-
-        const value =
-            Number(order.price || 0);
-
-        os += value;
-        total += value;
-
-    });
-
-
-    (sales || []).forEach(sale => {
-
-        const revenue =
-            Number(sale.total_price || 0);
-
-        const cost =
-            Number(costsBySale[sale.id] || 0);
-
-        const net =
-            revenue - cost;
-
-        salesNet += net;
-        total += net;
-
-    });
-
-
-    return {
-        os,
-        salesNet,
-        total
-    };
-
-}
-
-
-// ======================================================
-// RESULTADO MENSAL
-// ======================================================
 
 function renderMonthlyResult(current, previous) {
 
@@ -993,7 +695,7 @@ async function loadStoreComparison() {
         const sales = Number(store.sales_total) || 0;
         item.append(name,
             createStoreMetric("OS criadas", count.format(orders), orders, ordersMax),
-            createStoreMetric("Vendas", formatCurrency(sales), sales, salesMax, "is-sales")
+            createStoreMetric("Vendas brutas", formatCurrency(sales), sales, salesMax, "is-sales")
         );
         return item;
     }));
