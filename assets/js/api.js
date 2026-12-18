@@ -4,6 +4,21 @@
 // =========================================
 
 const Api = {
+    async readAllDashboardRows(query) {
+        const pageSize = 500;
+        const rows = [];
+        for (let offset = 0; ; offset += pageSize) {
+            const { data, error } = await query.order("id").range(offset, offset + pageSize - 1);
+            if (error) throw error;
+            rows.push(...data);
+            if (data.length < pageSize) return rows;
+        }
+    },
+
+    getSaleItemsCost(sale) {
+        return (sale.items || []).reduce((total, item) =>
+            total + Number(item.quantity || 0) * Number(item.unit_cost || 0), 0);
+    },
 
     // =====================================
     // COMPANY
@@ -870,14 +885,7 @@ Api.getDashboardData = async (
     // Executar consulta
     // =================================
     
-    const {
-        data: serviceOrders,
-        error: ordersError
-    } = await serviceOrdersQuery;
-    
-    
-    if (ordersError)
-        throw ordersError;
+    const serviceOrders = await Api.readAllDashboardRows(serviceOrdersQuery);
 
     // =================================
     // Gastos com peças: independentes do
@@ -896,8 +904,7 @@ Api.getDashboardData = async (
         partsCostQuery = partsCostQuery.eq("store_id", storeId);
     }
 
-    const { data: partsCostOrders, error: partsCostError } = await partsCostQuery;
-    if (partsCostError) throw partsCostError;
+    const partsCostOrders = await Api.readAllDashboardRows(partsCostQuery);
 
     const partsCost = (partsCostOrders || []).reduce(
         (total, order) => total + Number(order.parts_cost || 0),
@@ -1137,7 +1144,8 @@ Api.getDashboardData = async (
         .gte(
             "created_at",
             startDate.toISOString()
-        );
+        )
+        .lte("created_at", now.toISOString());
 
 
 // =================================
@@ -1172,15 +1180,7 @@ salesQuery =
 // EXECUTAR CONSULTA
 // =================================
 
-const {
-    data: sales,
-    error: salesError
-} = await salesQuery;
-
-
-    if (salesError)
-        throw salesError;
-
+const sales = await Api.readAllDashboardRows(salesQuery);
 
     // =================================
     // Total de vendas
@@ -1253,36 +1253,7 @@ const {
     // Carregar itens das vendas
     // ---------------------------------
     
-    const salesCost =
-    sales.reduce(
-        (total, sale) => {
-
-            const saleCost =
-                (sale.items || []).reduce(
-                    (itemTotal, item) => {
-
-                        const quantity =
-                            Number(
-                                item.quantity || 0
-                            );
-
-                        const unitCost =
-                            Number(
-                                item.unit_cost || 0
-                            );
-
-                        return itemTotal +
-                            (quantity * unitCost);
-
-                    },
-                    0
-                );
-
-            return total + saleCost;
-
-        },
-        0
-    );
+    const salesCost = sales.reduce((total, sale) => total + Api.getSaleItemsCost(sale), 0);
 
 
 const salesNetRevenue =
