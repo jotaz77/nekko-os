@@ -44,3 +44,39 @@ button:disabled { opacity:.65; cursor:wait; }
 #lookup-results { list-style:none; margin:0; padding:0; display:grid; gap:.5rem; }
 #lookup-results li { padding:.85rem 1rem; border:1px solid #345344; border-radius:.65rem; background:#131e17; }
 @media (max-width:480px) { #customer-actions { grid-template-columns:1fr; } }
+
+#lookup-results li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.65rem; }
+.order-status { border-radius:2rem; background:#253c30; color:#dcf4e4; padding:.35rem .7rem; font-size:.85rem; }
+.order-status[data-delivered="true"] { background:#214734; color:#a9ebbf; }
+#lookup-results button { background:#203a2c; color:#b9edcc; }
+#customer-reviews { margin-top:2rem; }
+.reviews-heading { justify-content:space-between; padding:.65rem 0; background:none; border:none; margin:0; }
+.reviews-heading h2, #review-dialog h2 { margin:0; font-size:1.2rem; }
+.review-controls { display:flex; gap:.5rem; }
+.reviews-heading button { min-width:2.5rem; padding:.35rem .6rem; }
+#review-carousel {
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:min(80%, 18rem);
+  gap:.8rem;
+  overflow-x:auto;
+  scroll-snap-type:x mandatory;
+  margin:.6rem 0 0;
+  padding:0 0 .7rem;
+  list-style:none;
+}
+#review-carousel li { scroll-snap-align:start; border:1px solid #345344; padding:1rem; border-radius:.85rem; background:#131e17; overflow-wrap:anywhere; }
+#review-carousel p { margin:.5rem 0 0; white-space:pre-wrap; }
+#review-dialog { width:min(calc(100% - 2rem),30rem); max-height:90vh; background:#131e17; color:#eef7f0; border:1px solid #345344; border-radius:1rem; padding:1.2rem; }
+#review-dialog::backdrop { background:#000a; }
+#review-status:empty, #reviews-status:empty { display:none; }
+#review-status { margin:0; }
+
+@media (prefers-reduced-motion:no-preference) {
+  #review-carousel { scroll-behavior:smooth; }
+  #lookup-results:not([hidden]) li { animation:order-result-in .28s ease-out both; }
+  @keyframes order-result-in {
+    from { opacity:0; transform:translateY(.4rem); }
+    to { opacity:1; transform:translateY(0); }
+  }
+}
