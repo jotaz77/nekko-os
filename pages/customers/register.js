@@ -66,6 +66,82 @@ if (!token || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(token)) {
     const lookupButton = lookupForm.querySelector("button");
     const actionButtons = actions.querySelectorAll("button");
 
+    const carousel = document.getElementById("review-carousel");
+    const reviewsStatus = document.getElementById("reviews-status");
+    const reviewDialog = document.getElementById("review-dialog");
+    const reviewForm = document.getElementById("review-form");
+    const reviewStatus = document.getElementById("review-status");
+    const publish = reviewForm.querySelector('[type="submit"]');
+    let reviewTarget;
+
+    async function loadReviews() {
+        const { data, error } = await client.rpc("list_customer_reviews", { p_token: token });
+        if (error) {
+            reviewsStatus.textContent = "Comentários indisponíveis no momento.";
+            return;
+        }
+        carousel.replaceChildren();
+        reviewsStatus.textContent = data.length ? "" : "Esta loja ainda não recebeu comentários.";
+        document.getElementById("review-navigation").hidden = data.length < 2;
+        for (const review of data) {
+            const item = document.createElement("li");
+            const author = document.createElement("strong");
+            const body = document.createElement("p");
+            author.textContent = review.author;
+            body.textContent = review.body;
+            item.append(author, body);
+            carousel.append(item);
+        }
+    }
+
+    for (const [id, direction] of [["reviews-prev", -1], ["reviews-next", 1]]) {
+        document.getElementById(id).addEventListener("click", () => {
+            carousel.scrollBy({ left: direction * carousel.clientWidth });
+        });
+    }
+
+    document.getElementById("close-review").addEventListener("click", () => reviewDialog.close());
+    reviewDialog.addEventListener("cancel", event => {
+        if (publish.disabled) event.preventDefault();
+    });
+    reviewDialog.addEventListener("close", () => { reviewTarget = null; });
+
+    reviewForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!reviewTarget || publish.disabled) return;
+        const target = reviewTarget;
+        const cancel = document.getElementById("close-review");
+        publish.disabled = cancel.disabled = true;
+        reviewStatus.textContent = "Publicando…";
+        try {
+            const { data, error } = await client.rpc("submit_customer_review", {
+                p_token: token, p_cpf: target.cpf, p_phone: target.phone,
+                p_os_number: target.number, p_body: reviewForm.elements.comment.value.trim()
+            });
+            if (error) throw error;
+            if (data === "published") {
+                target.button.remove();
+                reviewDialog.close();
+                lookupStatus.textContent = "Seu comentário foi publicado.";
+                await loadReviews();
+                return;
+            }
+            const messages = {
+                invalid_body: "Escreva um comentário de 8 a 500 caracteres.",
+                not_eligible: "A avaliação está disponível para ordens entregues. Consulte a OS novamente.",
+                already_reviewed: "Esta ordem já recebeu uma avaliação.",
+                daily_limit: "Você já enviou duas avaliações hoje nesta empresa.",
+                weekly_limit: "A empresa atingiu o limite de avaliações desta semana.",
+                rate_limited: "Aguarde um minuto e tente novamente."
+            };
+            reviewStatus.textContent = messages[data] || "Não foi possível publicar o comentário.";
+        } catch {
+            reviewStatus.textContent = "Não foi possível concluir a operação. Tente novamente.";
+        } finally {
+            publish.disabled = cancel.disabled = false;
+        }
+    });
+
     for (const action of actionButtons) {
         action.addEventListener("click", () => {
             const showQuote = action.getAttribute("aria-controls") === form.id;
@@ -111,7 +187,25 @@ if (!token || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(token)) {
             }
             for (const order of data) {
                 const item = document.createElement("li");
-                item.textContent = `OS #${String(order.os_number).padStart(6, "0")} · ${order.status}`;
+                const number = document.createElement("strong");
+                number.textContent = `OS #${String(order.os_number).padStart(6, "0")}`;
+                const status = document.createElement("span");
+                status.className = "order-status";
+                status.dataset.delivered = String(order.status === "Entregue");
+                status.textContent = order.status;
+                item.append(number, status);
+                if (order.status === "Entregue") {
+                    const review = document.createElement("button");
+                    review.type = "button";
+                    review.textContent = "Avaliar atendimento";
+                    review.addEventListener("click", () => {
+                        reviewTarget = { cpf, phone, number: order.os_number, button: review };
+                        reviewForm.reset();
+                        reviewStatus.textContent = "";
+                        reviewDialog.showModal();
+                    });
+                    item.append(review);
+                }
                 results.append(item);
             }
             results.hidden = false;
@@ -133,6 +227,10 @@ if (!token || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(token)) {
         document.getElementById("registration-location").textContent = `${data.company_name} · ${data.store_name}`;
         registrationStatus.textContent = "";
         actions.hidden = false;
+        document.getElementById("customer-reviews").hidden = false;
+        void loadReviews().catch(() => {
+            reviewsStatus.textContent = "Comentários indisponíveis no momento.";
+        });
     }
 
     form.addEventListener("submit", async event => {
