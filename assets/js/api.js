@@ -385,16 +385,9 @@ const Api = {
     
         async createServiceOrder(order) {
 
-            const normalizedOrder = {
-                ...order,
-                ...(order.status === "Entregue" && !order.delivery_date
-                    ? { delivery_date: new Date().toLocaleDateString("en-CA") }
-                    : {})
-            };
-    
             const { data, error } = await supabaseClient
                 .from("service_orders")
-                .insert(normalizedOrder)
+                .insert(order)
                 .select()
                 .single();
     
@@ -407,22 +400,9 @@ const Api = {
 
     async updateServiceOrder(id, order) {
 
-        const normalizedOrder = {
-            ...order
-        };
-
-        if (normalizedOrder.status === "Entregue" && !normalizedOrder.delivery_date) {
-            normalizedOrder.delivery_date =
-                new Date().toLocaleDateString("en-CA");
-        }
-
-        if (normalizedOrder.status !== "Entregue") {
-            normalizedOrder.delivery_date = null;
-        }
-
         const { data, error } = await supabaseClient
             .from("service_orders")
-            .update(normalizedOrder)
+            .update(order)
             .eq("id", id)
             .select()
             .single();
@@ -436,17 +416,9 @@ const Api = {
 
     async updateServiceOrderStatus(id, status) {
 
-        const update = {
-            status: status,
-            delivery_date:
-                status === "Entregue"
-                    ? new Date().toLocaleDateString("en-CA")
-                    : null
-        };
-    
         const { data, error } = await supabaseClient
             .from("service_orders")
-            .update(update)
+            .update({ status })
             .eq("id", id)
             .select();
     
