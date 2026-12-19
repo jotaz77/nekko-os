@@ -121,7 +121,7 @@ async function loadInventory() {
     const controller = new AbortController();
     request = controller;
 
-    const storeId = inventoryElement("inventoryStoreFilter").value || null;
+    const storeId = context.store?.id || inventoryElement("inventoryStoreFilter").value || null;
     const term = inventoryElement("productSearch").value.trim();
     const requestedPage = currentPage;
     inventoryElement("storeName").textContent =
@@ -610,15 +610,13 @@ function escapeHtml(
 
 async function setupInventoryStoreFilter() {
     const filter = inventoryElement("inventoryStoreFilter");
-    inventoryStores = canManageInventory
-        ? await Api.getStores(context.company.id)
-        : [context.store];
+    const scopedStore = context.store;
+    const allStores = canManageInventory && !scopedStore;
+    inventoryStores = allStores ? await Api.getStores(context.company.id) : [scopedStore].filter(Boolean);
 
     const options = inventoryStores.map(store => new Option(store.name, store.id));
-    const allStores = canManageInventory;
     filter.replaceChildren(...(allStores ? [new Option("Todas as lojas", ""), ...options] : options));
-    if (context.store?.id) filter.value = context.store.id;
-    filter.disabled = !canManageInventory || options.length === 0;
+    filter.disabled = !allStores || options.length === 0;
 }
 
 // =========================================
