@@ -28,6 +28,7 @@
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <link rel="stylesheet" href="../../assets/css/app-theme.css">
+    <link rel="stylesheet" href="./menu.css">
 </head>
 
 <body
@@ -39,113 +40,9 @@
     "
 >
 
-    <!-- ========================================= -->
-    <!-- BACKGROUND PREMIUM -->
-    <!-- ========================================= -->
+    <div class="store-menu-background" aria-hidden="true"></div>
 
-    <div
-        class="
-            fixed
-            inset-0
-            pointer-events-none
-            overflow-hidden
-        "
-    >
-
-        <!-- Glow principal -->
-
-        <div
-            class="
-                absolute
-                -top-72
-                -left-72
-                w-[850px]
-                h-[850px]
-                rounded-full
-                bg-green-500/[0.055]
-                blur-[140px]
-            "
-        ></div>
-
-
-        <!-- Glow secundário -->
-
-        <div
-            class="
-                absolute
-                top-[35%]
-                -right-80
-                w-[720px]
-                h-[720px]
-                rounded-full
-                bg-emerald-400/[0.04]
-                blur-[130px]
-            "
-        ></div>
-
-
-        <!-- Glow central -->
-
-        <div
-            class="
-                absolute
-                bottom-[-300px]
-                left-1/2
-                -translate-x-1/2
-                w-[700px]
-                h-[700px]
-                rounded-full
-                bg-green-500/[0.025]
-                blur-[120px]
-            "
-        ></div>
-
-
-        <!-- Grid técnico -->
-
-        <div
-            class="
-                absolute
-                inset-0
-                opacity-[0.16]
-            "
-            style="
-                background-image:
-                    linear-gradient(
-                        rgba(255,255,255,0.025) 1px,
-                        transparent 1px
-                    ),
-                    linear-gradient(
-                        90deg,
-                        rgba(255,255,255,0.025) 1px,
-                        transparent 1px
-                    );
-                background-size: 44px 44px;
-            "
-        ></div>
-
-
-        <!-- Vinheta -->
-
-        <div
-            class="
-                absolute
-                inset-0
-                bg-[radial-gradient(
-                    circle_at_center,
-                    transparent_0%,
-                    rgba(0,0,0,.20)_60%,
-                    rgba(0,0,0,.72)_100%
-                )]
-            "
-        ></div>
-
-    </div>
-
-
-
-    <!-- ========================================= -->
-    <!-- CONTEÚDO -->
+        <!-- CONTEÚDO -->
     <!-- ========================================= -->
 
     <div
@@ -313,7 +210,6 @@
                     bg-[#0C110E]/80
                     border
                     border-[#202923]
-                    backdrop-blur-xl
                 "
             >
 
@@ -401,7 +297,6 @@
                     py-7
                     md:px-8
                     md:py-8
-                    backdrop-blur-xl
                     shadow-2xl
                     overflow-hidden
                 "
@@ -569,6 +464,11 @@
                 <progress class="mt-2 w-full accent-emerald-500" aria-label="Uso semanal de ordens de serviço"></progress>
             </section>
 
+            <div id="menuLoading" class="store-menu-loading" role="status">
+                <span class="store-menu-spinner" aria-hidden="true"></span>
+                <span>Carregando menu da loja…</span>
+            </div>
+
             <div
                 id="menuGrid"
                 class="
@@ -658,9 +558,7 @@
     <script src="../../assets/js/plan-usage.js"></script>
     <script src="index.js"></script>
 
-    <script>
-        lucide.createIcons();
-    </script>
+
 
 </body>
 
