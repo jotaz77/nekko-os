@@ -1,5 +1,5 @@
 const token = new URLSearchParams(location.hash.slice(1)).get("link");
-const form = document.querySelector("form");
+const form = document.getElementById("quote-form");
 const registrationStatus = document.getElementById("registration-status");
 const button = form.querySelector("button");
 
@@ -59,6 +59,70 @@ if (!token || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(token)) {
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
     });
 
+    const actions = document.getElementById("customer-actions");
+    const lookupForm = document.getElementById("lookup-form");
+    const lookupStatus = document.getElementById("lookup-status");
+    const results = document.getElementById("lookup-results");
+    const lookupButton = lookupForm.querySelector("button");
+    const actionButtons = actions.querySelectorAll("button");
+
+    for (const action of actionButtons) {
+        action.addEventListener("click", () => {
+            const showQuote = action.getAttribute("aria-controls") === form.id;
+            form.hidden = !showQuote;
+            lookupForm.hidden = showQuote;
+            if (showQuote) {
+                lookupForm.reset();
+                results.replaceChildren();
+                results.hidden = true;
+                lookupStatus.textContent = "";
+            }
+            registrationStatus.textContent = "";
+            for (const option of actionButtons) option.setAttribute("aria-pressed", String(option === action));
+        });
+    }
+
+    lookupForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const cpf = lookupForm.elements.cpf.value.replace(/\D/g, "");
+        const phone = lookupForm.elements.phone.value.replace(/\D/g, "");
+        results.replaceChildren();
+        results.hidden = true;
+        if (cpf.length !== 11 || ![10, 11].includes(phone.length)) {
+            lookupStatus.textContent = "Confira o CPF e o telefone com DDD.";
+            return;
+        }
+
+        lookupButton.disabled = true;
+        lookupStatus.textContent = "Consultando…";
+        try {
+            const { data, error } = await client.rpc("lookup_customer_order_status", {
+                p_token: token, p_cpf: cpf, p_phone: phone
+            });
+            if (lookupForm.hidden) return;
+            if (error) throw error;
+            if (data?.rate_limited) {
+                lookupStatus.textContent = "Muitas consultas nesta loja. Aguarde um minuto e tente novamente.";
+                return;
+            }
+            if (!data?.length) {
+                lookupStatus.textContent = "Nenhuma OS encontrada nesta loja com os dados informados.";
+                return;
+            }
+            for (const order of data) {
+                const item = document.createElement("li");
+                item.textContent = `OS #${String(order.os_number).padStart(6, "0")} · ${order.status}`;
+                results.append(item);
+            }
+            results.hidden = false;
+            lookupStatus.textContent = data.length === 1 ? "1 ordem encontrada." : `${data.length} ordens encontradas.`;
+        } catch {
+            if (!lookupForm.hidden) lookupStatus.textContent = "Não foi possível consultar. Tente novamente em alguns instantes.";
+        } finally {
+            lookupButton.disabled = false;
+        }
+    });
+
     async function loadRegistration() {
         const { data, error } = await client.rpc("customer_registration_context", { p_token: token }).maybeSingle();
         if (error || !data) {
@@ -68,7 +132,7 @@ if (!token || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(token)) {
         showCompanyLogo(document.getElementById("company-brand"), data.company_logo_url);
         document.getElementById("registration-location").textContent = `${data.company_name} · ${data.store_name}`;
         registrationStatus.textContent = "";
-        form.hidden = false;
+        actions.hidden = false;
     }
 
     form.addEventListener("submit", async event => {
@@ -98,6 +162,7 @@ if (!token || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(token)) {
             if (error) throw error;
             form.reset();
             form.hidden = true;
+            actionButtons[0].setAttribute("aria-pressed", "false");
             registrationStatus.textContent = "Solicitação enviada. A loja entrará em contato para combinar o orçamento.";
         } catch {
             registrationStatus.textContent = "Não foi possível enviar. Confira os dados e tente novamente em alguns segundos.";
