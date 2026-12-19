@@ -255,7 +255,8 @@ function formatDate(date) {
 
     if (!date) return "--";
 
-    return new Date(date).toLocaleDateString("pt-BR");
+    return new Date(date.length === 10 ? date + "T12:00:00-03:00" : date)
+        .toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
 }
 
@@ -1121,34 +1122,17 @@ function renderOrders(orders) {
                     "
                 >
 
-                    <div>
-
-                        <p
-                            class="
-                                text-xs
-                                uppercase
-                                tracking-widest
-                                text-slate-600
-                            "
-                        >
-                            Registrada em
-                        </p>
-
-
-                        <p
-                            class="
-                                text-sm
-                                text-slate-400
-                                mt-1
-                            "
-                        >
-                            ${formatDate(
-                                order.created_at
-                            )}
-                        </p>
-
+                    <div class="flex gap-2 sm:gap-4">
+                        <div>
+                            <p class="text-[10px] sm:text-xs uppercase sm:tracking-widest text-slate-500">Registrada em</p>
+                            <p class="text-xs sm:text-sm text-slate-400 mt-1 whitespace-nowrap">${formatDate(order.created_at)}</p>
+                        </div>
+                        ${order.delivery_date ? `
+                            <div>
+                                <p class="text-[10px] sm:text-xs uppercase sm:tracking-widest text-slate-500">Entregue em</p>
+                                <p class="text-xs sm:text-sm text-slate-400 mt-1 whitespace-nowrap">${formatDate(order.delivery_date)}</p>
+                            </div>` : ""}
                     </div>
-
 
                     <div class="text-right">
 
