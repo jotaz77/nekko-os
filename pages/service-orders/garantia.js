@@ -2,6 +2,7 @@ let context=null;
 let order=null;
 
 document.addEventListener("DOMContentLoaded",init);
+window.addEventListener("beforeprint", updatePrintDate);
 
 async function init(){
     try{
@@ -14,8 +15,8 @@ async function init(){
         order=await Api.getServiceOrder(id);
         if(!order){showError("Ordem de serviço não encontrada.");return;}
 
-        if(String(order.status||"").trim().toLowerCase()!=="pronta"){
-            showError("O termo de garantia só pode ser emitido para uma OS com status Pronta.");
+        if(!["pronta","entregue"].includes(String(order.status||"").trim().toLowerCase())){
+            showError("O termo de garantia só pode ser emitido para uma OS com status Pronta ou Entregue.");
             return;
         }
 
@@ -41,7 +42,6 @@ function preencherGarantia(){
     setText("storePhone",store.phone?`Contato: ${formatPhone(store.phone)}`:"Contato não informado");
 
     setText("osNumber",order.os_number);
-    setText("createdAt",formatDateTime(order.created_at));
 
     setText("customerName",order.customer_name);
     setText("customerPhone",formatPhone(order.customer_phone));
@@ -63,7 +63,17 @@ function preencherGarantia(){
     const warrantyOverrideDays=getWarrantyOverrideDays();
     renderWarrantyTerms(items,warrantyOverrideDays);
 
-    setText("printedAt",formatDateTime(new Date()));
+    updatePrintDate();
+}
+
+function updatePrintDate(){
+    if(!order)return;
+    const printedAt = new Date();
+    const delivered = order.status === "Entregue";
+    const delivery = delivered ? (order.delivered_at || order.delivery_date) : null;
+    setText("warrantyDateLabel", delivered ? "Entrega" : "Emissão");
+    setText("warrantyDate", delivered ? formatDateTime(delivery) : formatDateTime(printedAt));
+    setText("printedAt",formatDateTime(printedAt));
 }
 
 function getServiceItems(){
@@ -236,7 +246,8 @@ function formatMoney(value){
 
 function formatDateTime(value){
     if(!value)return"-";
-    return new Date(value).toLocaleString("pt-BR");
+    if(typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value.split("-").reverse().join("/");
+    return new Date(value).toLocaleString("pt-BR", {timeZone:"America/Sao_Paulo"});
 }
 
 function formatPhone(value){
