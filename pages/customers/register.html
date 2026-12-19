@@ -76,6 +76,31 @@
             </div></fieldset>
             <button type="submit">Enviar solicitação</button>
         </form>
+        <dialog id="review-dialog" aria-labelledby="review-title">
+            <form id="review-form">
+                <h2 id="review-title">Avaliar atendimento</h2>
+                <label>Seu comentário
+                    <textarea name="comment" minlength="8" maxlength="500" rows="4" required></textarea>
+                </label>
+                <small>Seu primeiro nome e comentário serão públicos. Evite incluir dados pessoais.</small>
+                <p id="review-status" role="status"></p>
+                <div class="review-controls">
+                    <button type="button" id="close-review">Cancelar</button>
+                    <button type="submit">Publicar</button>
+                </div>
+            </form>
+        </dialog>
+        <section id="customer-reviews" aria-labelledby="reviews-title" hidden>
+            <header class="reviews-heading">
+                <h2 id="reviews-title">Comentários dos clientes</h2>
+                <div class="review-controls" id="review-navigation" hidden>
+                    <button type="button" id="reviews-prev" aria-label="Comentários anteriores">‹</button>
+                    <button type="button" id="reviews-next" aria-label="Próximos comentários">›</button>
+                </div>
+            </header>
+            <p id="reviews-status" role="status"></p>
+            <ul id="review-carousel" aria-label="Comentários publicados" tabindex="0"></ul>
+        </section>
         <p id="registration-status" role="status">Verificando o link…</p>
     </main>
 </body>
