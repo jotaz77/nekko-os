@@ -91,7 +91,7 @@ function setupEvents() {
 
     const guaranteeButton = document.getElementById("guaranteeButton");
     if (guaranteeButton) {
-        const isReady = String(order.status || "").trim().toLowerCase() === "pronta";
+        const isReady = ["pronta", "entregue"].includes(String(order.status || "").trim().toLowerCase());
         if (isReady) {
             guaranteeButton.classList.remove("hidden");
             guaranteeButton.addEventListener("click", openGuaranteeModal);
@@ -472,6 +472,16 @@ function renderOrder() {
         order.notes || order.observations
     );
 
+    const formatMilestone = value => {
+        if (!value) return "—";
+        if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value.split("-").reverse().join("/");
+        return new Date(value).toLocaleString("pt-BR", {
+            timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short"
+        });
+    };
+    document.getElementById("orderRegisteredAt").textContent = formatMilestone(order.created_at);
+    document.getElementById("orderReadyAt").textContent = formatMilestone(order.ready_at);
+    document.getElementById("orderDeliveredAt").textContent = formatMilestone(order.delivered_at || order.delivery_date);
     updateStatusBadge(order.status);
 
 }
