@@ -1,0 +1,43 @@
+.store-menu-background {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse at top left, rgb(34 197 94 / 9%), transparent 50%),
+        radial-gradient(ellipse at bottom right, rgb(16 185 129 / 5%), transparent 48%);
+}
+
+.store-menu-loading {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    min-height: 5rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid #202923;
+    border-radius: 1rem;
+    background: #0c110e;
+    color: #b6c9bd;
+}
+
+.store-menu-spinner {
+    flex: none;
+    width: 1.2rem;
+    height: 1.2rem;
+    border: 2px solid #234132;
+    border-top-color: #65d895;
+    border-radius: 50%;
+    animation: store-menu-spin .8s linear infinite;
+}
+
+.store-menu-loading[hidden], .store-menu-spinner[hidden], #menuGrid > [hidden] {
+    display: none;
+}
+
+@keyframes store-menu-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .store-menu-spinner { animation: none; }
+    #menuGrid * { transition: none !important; }
+}
