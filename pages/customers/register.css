@@ -35,3 +35,12 @@ button:disabled { opacity:.65; cursor:wait; }
 #registration-status:not(:empty) { border:1px solid #365345; border-radius:.85rem; padding:.85rem 1rem; background:#142219; }
 #registration-status:empty, #cep-status:empty, [hidden] { display:none !important; }
 @media (max-width:480px) { .fields { grid-template-columns:1fr; } }
+
+#customer-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; margin-bottom:1rem; }
+#customer-actions button[aria-pressed="false"] { color:#b9edcc; background:#16291f; }
+#customer-actions button[aria-pressed="false"]:hover { background:#203a2c; }
+#lookup-status { margin:0; }
+#lookup-status:empty { display:none; }
+#lookup-results { list-style:none; margin:0; padding:0; display:grid; gap:.5rem; }
+#lookup-results li { padding:.85rem 1rem; border:1px solid #345344; border-radius:.65rem; background:#131e17; }
+@media (max-width:480px) { #customer-actions { grid-template-columns:1fr; } }
