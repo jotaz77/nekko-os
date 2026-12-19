@@ -25,6 +25,7 @@ async function changeStore() {
 
 document.addEventListener("DOMContentLoaded", async () => {
 
+    const loading = document.getElementById("menuLoading");
     try {
 
         // ---------------------------------
@@ -228,21 +229,17 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const grid = document.getElementById("menuGrid");
 
-        grid.innerHTML = "";
-
-        const usage = await window.NekkoPlanUsage.load(company.id);
-        window.NekkoPlanUsage.render(usage);
-        modules
-            .filter(module => usage?.plan !== "baixa_demanda" ||
-                !/\/(quotes|dealer-service-orders)\//.test(module.href || ""))
+        const planUsage = window.NekkoPlanUsage.load(company.id);
+        const visibleModules = modules
             .filter(module => module.roles.includes(role))
-            .filter(module => role === Roles.CEO || !module.permission || permissions.includes(module.permission))
-            .forEach(module => {
+            .filter(module => !module.permission || permissions.includes(module.permission));
 
-                grid.innerHTML += `
-
+        grid.innerHTML = visibleModules.map(module => {
+            const planRestricted = /\/(quotes|dealer-service-orders)\//.test(module.href || "");
+            return `
                     <a
                         href="${module.href || "#"}"
+                        ${planRestricted ? "data-plan-restricted hidden" : ""}
                         ${module.action ? `data-action="${module.action}"` : ""}
                 
                         class="
@@ -253,7 +250,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                             min-h-[210px]
                 
                             bg-[#0C110E]/85
-                            backdrop-blur-xl
                 
                             border
                             border-[#202923]
@@ -263,48 +259,19 @@ document.addEventListener("DOMContentLoaded", async () => {
                             p-6
                             md:p-7
                 
-                            transition-all
+                            transition-colors
                             duration-300
                 
-                            hover:-translate-y-1
                 
                             hover:border-green-500/30
                 
                             hover:bg-[#101710]/95
                 
-                            hover:shadow-[0_18px_50px_rgba(0,0,0,.25)]
                 
                             flex
                             flex-col
                         "
                     >
-                
-                
-                        <!-- BRILHO DO CARD -->
-                
-                        <div
-                            class="
-                                absolute
-                                -top-20
-                                -right-20
-                
-                                w-40
-                                h-40
-                
-                                rounded-full
-                
-                                bg-green-400/5
-                
-                                blur-3xl
-                
-                                opacity-0
-                                group-hover:opacity-100
-                
-                                transition
-                                duration-500
-                            "
-                        ></div>
-                
                 
                 
                         <!-- LINHA SUPERIOR -->
@@ -511,11 +478,18 @@ document.addEventListener("DOMContentLoaded", async () => {
                 
                     </a>
                 
-                `;
+            `;
+        }).join("");
 
-            });
+        window.lucide?.createIcons();
+        loading.hidden = true;
 
-        lucide.createIcons();
+        void planUsage.then(usage => {
+            window.NekkoPlanUsage.render(usage);
+            if (usage && usage.plan !== "baixa_demanda") {
+                grid.querySelectorAll("[data-plan-restricted]").forEach(card => { card.hidden = false; });
+            }
+        }).catch(error => console.warn("Uso do plano indisponível.", error));
 
         document
             .querySelectorAll('[data-action="change-store"]')
@@ -537,7 +511,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         console.error("Erro ao iniciar menu:", error);
 
-        alert(error.message);
+        loading.querySelector(".store-menu-spinner").hidden = true;
+        loading.querySelector("span:last-child").textContent = "Não foi possível carregar o menu. Atualize a página para tentar novamente.";
 
     }
 
